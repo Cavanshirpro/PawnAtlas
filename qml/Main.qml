@@ -81,19 +81,23 @@ ApplicationWindow {
         title: "Piyon terfisi"
         anchors.centerIn: parent
         modal: true
+        contentWidth: promotionOptions.implicitWidth
         closePolicy: Popup.NoAutoClose
         contentItem: Row {
+            id: promotionOptions
             spacing: 6
             Repeater {
                 model: ["q", "r", "b", "n"]
                 delegate: Button {
+                    id: promotionPiece
                     required property string modelData
+                    objectName: "promote_" + modelData
                     width: 60
                     height: 62
                     Accessible.name: ({q: "Vezir", r: "Kale", b: "Fil", n: "At"})[modelData]
                     onClicked: window.studio.promote(modelData)
                     contentItem: PieceGlyph {
-                        piece: window.studio.whiteToMove ? parent.modelData.toUpperCase() : parent.modelData
+                        piece: window.studio.whiteToMove ? promotionPiece.modelData.toUpperCase() : promotionPiece.modelData
                     }
                 }
             }

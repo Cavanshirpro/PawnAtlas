@@ -38,6 +38,7 @@ private:
 private slots:
     void playAndAnalyzeAnEditedBoard()
     {
+        QTest::failOnWarning(QRegularExpression("Binding loop|TypeError|ReferenceError"));
         const auto enginePath = QDir(source).filePath("engines/stockfish");
         if (!QFileInfo(enginePath).isExecutable())
             QSKIP("Run scripts/install-stockfish.sh first.");
@@ -77,6 +78,16 @@ private slots:
         click(window, "analyze");
         QTRY_VERIFY_WITH_TIMEOUT(!studio.variations().isEmpty(), 7000);
         QVERIFY(window->grabWindow().save(QDir(build).filePath("analysis-preview.png")));
+        click(window, "editPosition");
+        click(window, "piece_P");
+        click(window, "square_a7");
+        click(window, "applyPosition");
+        QTRY_VERIFY(!studio.editing());
+        click(window, "square_a7");
+        click(window, "square_a8");
+        QTRY_COMPARE(studio.promotionChoices().size(), 4);
+        click(window, "promote_q");
+        QTRY_COMPARE(studio.cells().at(0), QChar('Q'));
     }
 };
 
