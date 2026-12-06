@@ -15,7 +15,7 @@ void Uci::start(const QString &path, const QString &position, int elo,
     engineName.clear();
     minimum = maximum = 0;
     multiPvMax = 1;
-    supportsEloLimit = searching = false;
+    supportsEloLimit = supportsWdl = searching = false;
     results.clear();
     positionCommand = position;
     goCommand = QString("go movetime %1").arg(milliseconds);
@@ -79,6 +79,8 @@ void Uci::readLine(const QString &line)
     } else if (line.startsWith("option name UCI_Elo type spin")) {
         minimum = tokens.value(tokens.indexOf("min") + 1).toInt();
         maximum = tokens.value(tokens.indexOf("max") + 1).toInt();
+    } else if (line.startsWith("option name UCI_ShowWDL type check")) {
+        supportsWdl = true;
     } else if (line.startsWith("option name MultiPV type spin")) {
         multiPvMax = qMax(1, tokens.value(tokens.indexOf("max") + 1).toInt());
     } else if (line == "uciok") {
@@ -89,6 +91,8 @@ void Uci::readLine(const QString &line)
             send(QString("setoption name UCI_Elo value %1").arg(qBound(minimum, requestedElo, maximum)));
         if (multiPvMax > 1)
             send(QString("setoption name MultiPV value %1").arg(qMin(requestedVariations, multiPvMax)));
+        if (supportsWdl && requestedVariations > 1)
+            send("setoption name UCI_ShowWDL value true");
         send("isready");
     } else if (line == "readyok" && !searching) {
         if (positionCommand.isEmpty()) {
@@ -120,8 +124,19 @@ void Uci::recordLine(const QStringList &tokens)
     if ((kind != "cp" && kind != "mate") || tokens.contains("upperbound") || tokens.contains("lowerbound"))
         return;
     const int ply = tokens.value(depth + 1).toInt();
+    int win = -1;
+    const int wdl = tokens.indexOf("wdl");
+    if (wdl >= 0 && wdl + 3 < pv) {
+        bool winOk, drawOk, lossOk;
+        const int w = tokens.at(wdl + 1).toInt(&winOk);
+        const int d = tokens.at(wdl + 2).toInt(&drawOk);
+        const int l = tokens.at(wdl + 3).toInt(&lossOk);
+        if (winOk && drawOk && lossOk && w >= 0 && d >= 0 && l >= 0 &&
+            w <= 1000 && d <= 1000 && l <= 1000 && w + d + l == 1000)
+            win = w;
+    }
     results[ply][rank < 0 ? 1 : tokens.value(rank + 1).toInt()] = {
-        ply, tokens.value(score + 2).toInt(), kind == "mate", tokens.mid(pv + 1)
+        ply, tokens.value(score + 2).toInt(), kind == "mate", tokens.mid(pv + 1), win
     };
 }
 

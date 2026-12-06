@@ -35,6 +35,7 @@ private slots:
         QCOMPARE(uci.lines().size(), 3);
         QVERIFY(uci.lines().first().moves.size() > 1);
         QVERIFY(uci.lines().first().depth > 1);
+        QVERIFY(uci.lines().first().winPermille >= 0);
         QVERIFY(errors.isEmpty());
     }
 

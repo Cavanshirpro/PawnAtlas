@@ -10,6 +10,7 @@ struct EngineLine {
     int score;
     bool mate;
     QStringList moves;
+    int winPermille = -1;
 };
 
 class Uci : public QObject {
@@ -47,6 +48,7 @@ private:
     int maximum = 0;
     int multiPvMax = 1;
     bool supportsEloLimit = false;
+    bool supportsWdl = false;
     bool searching = false;
     QMap<int, QMap<int, EngineLine>> results;
 };
