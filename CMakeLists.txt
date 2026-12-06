@@ -8,9 +8,6 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(Qt6 6.4 REQUIRED COMPONENTS Core Quick QuickControls2 LinguistTools)
 qt_standard_project_setup()
-if(COMMAND qt_policy AND Qt6_VERSION VERSION_GREATER_EQUAL 6.8)
-    qt_policy(SET QTP0004 NEW)
-endif()
 
 add_library(uci STATIC src/uci.cpp src/uci.h)
 target_link_libraries(uci PUBLIC Qt6::Core)
@@ -42,11 +39,21 @@ if(BUILD_TESTING)
     add_test(NAME studio COMMAND test_studio "${CMAKE_CURRENT_SOURCE_DIR}/engines/stockfish")
 endif()
 
+set(pawnatlas_qml
+    qml/Main.qml qml/ChessBoard.qml qml/PieceGlyph.qml qml/AtlasButton.qml
+    qml/AnalysisPanel.qml qml/ScenarioPanel.qml
+)
+foreach(source IN LISTS pawnatlas_qml)
+    get_filename_component(filename "${source}" NAME)
+    set_source_files_properties("${source}" PROPERTIES QT_RESOURCE_ALIAS "${filename}")
+endforeach()
+
 qt_add_executable(pawnatlas src/main.cpp)
 qt_add_qml_module(pawnatlas
     URI PawnAtlas
+    VERSION ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
     RESOURCE_PREFIX /qt/qml
-    QML_FILES qml/Main.qml qml/ChessBoard.qml qml/PieceGlyph.qml qml/AtlasButton.qml qml/AnalysisPanel.qml qml/ScenarioPanel.qml
+    QML_FILES ${pawnatlas_qml}
 )
 target_link_libraries(pawnatlas PRIVATE studio Qt6::Quick Qt6::QuickControls2)
 target_compile_definitions(pawnatlas PRIVATE PAWNATLAS_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")

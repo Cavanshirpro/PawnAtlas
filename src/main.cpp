@@ -46,7 +46,7 @@ int main(int argc, char **argv)
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
                      [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
     QObject::connect(&studio, &Studio::languageChanged, &engine, &QQmlApplicationEngine::retranslate);
-    engine.load(QUrl("qrc:/qt/qml/PawnAtlas/qml/Main.qml"));
+    engine.load(QUrl("qrc:/qt/qml/PawnAtlas/Main.qml"));
     if (app.arguments().contains("--smoke-test") && !engine.rootObjects().isEmpty())
         QTimer::singleShot(0, &app, &QCoreApplication::quit);
     return app.exec();
