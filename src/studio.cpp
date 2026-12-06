@@ -1,6 +1,8 @@
 #include "studio.h"
 
+#include <QCoreApplication>
 #include <QFileInfo>
+#include <QLocale>
 #include <utility>
 
 namespace {
@@ -13,6 +15,7 @@ QString coordinate(int index)
 Studio::Studio(QSettings &settings, const QString &stockfish, QObject *parent)
     : QObject(parent), settings(settings)
 {
+    setLanguage(settings.value("language", "en").toString());
     connect(&engine, &Uci::completed, this, &Studio::onResult);
     connect(&engine, &Uci::failed, this, [this](const QString &message) {
         if (job == Job::Probe && probeIndex >= 0) {
@@ -68,13 +71,38 @@ QStringList Studio::targets() const
 QString Studio::activity() const
 {
     switch (job) {
-    case Job::Probe: return "Motor bağlanıyor";
-    case Job::Reply: return "Motor düşünüyor";
-    case Job::Match: return scenario->whiteToMove() ? "Beyaz düşünüyor" : "Siyah düşünüyor";
+    case Job::Probe: return tr("Connecting to engine");
+    case Job::Reply: return tr("Engine is thinking");
+    case Job::Match: return scenario->whiteToMove() ? tr("White is thinking") : tr("Black is thinking");
     case Job::Analysis:
-        return (position.whiteToMove() != searchingOther ? "Beyaz" : "Siyah") + QString(" analiz ediliyor");
+        return position.whiteToMove() != searchingOther ? tr("Analyzing White") : tr("Analyzing Black");
     default: return {};
     }
+}
+
+void Studio::setLanguage(const QString &language)
+{
+    const QString next = language == "tr" ? "tr" : "en";
+    if (next == currentLanguage)
+        return;
+    QCoreApplication::removeTranslator(&translator);
+    currentLanguage = next;
+    if (next == "tr" && translator.load(":/i18n/pawnatlas_tr.qm"))
+        QCoreApplication::installTranslator(&translator);
+    QLocale::setDefault(next == "tr" ? QLocale(QLocale::Turkish) : QLocale(QLocale::English, QLocale::UnitedStates));
+    settings.setValue("language", next);
+
+    if (!otherNote.isEmpty()) {
+        if (!otherPosition)
+            otherNote = tr("The king is in check. The other side cannot move first in this position.");
+        else if (otherPosition->finished())
+            otherNote = otherPosition->status();
+    }
+    refreshCards();
+    emit languageChanged();
+    emit boardChanged();
+    emit analysisChanged();
+    emit engineChanged();
 }
 
 void Studio::setElo(int elo)
@@ -105,6 +133,8 @@ void Studio::resetInteraction()
 
 void Studio::clearAnalysis()
 {
+    primaryLines.clear();
+    alternateLines.clear();
     cards.clear();
     otherCards.clear();
     otherNote.clear();
@@ -402,7 +432,7 @@ void Studio::requestReply()
     if (!playing() || whiteToMove() == playerWhite || finished() || busy())
         return;
     if (active < 0) {
-        setMessage("Bir UCI motoru seçin.");
+        setMessage(tr("Select a UCI engine."));
         return;
     }
     setMessage({});
@@ -416,14 +446,14 @@ void Studio::analyze(int milliseconds)
     if (mode != Mode::Study || reviewing() || scenarioOpen() || finished() || busy())
         return;
     if (active < 0) {
-        setMessage("Bir UCI motoru seçin.");
+        setMessage(tr("Select a UCI engine."));
         return;
     }
     setMessage({});
     clearAnalysis();
     otherPosition = position.withOtherTurn();
     if (!otherPosition)
-        otherNote = "Şah tehdit altında. Bu konumda sırayı diğer renge vermek geçersiz.";
+        otherNote = tr("The king is in check. The other side cannot move first in this position.");
     else if (otherPosition->finished())
         otherNote = otherPosition->status();
     analysisTime = qBound(300, milliseconds, 15000);
@@ -450,7 +480,7 @@ void Studio::addEngine(const QUrl &file)
         return;
     const QFileInfo info(file.toLocalFile());
     if (!info.isFile() || !info.isExecutable()) {
-        setMessage("Çalıştırılabilir bir UCI motor dosyası seçin.");
+        setMessage(tr("Select an executable UCI engine file."));
         return;
     }
     const QString path = info.canonicalFilePath();
@@ -526,7 +556,7 @@ void Studio::onResult(const QString &bestMove)
         const auto oldHistorySize = position.history().size();
         playMove(bestMove);
         if (position.history().size() == oldHistorySize)
-            setMessage("Motor geçerli bir hamle göndermedi.");
+            setMessage(tr("The engine did not send a legal move."));
     } else if (completed == Job::Analysis) {
         collectAnalysis();
     } else if (completed == Job::Match) {
@@ -534,24 +564,35 @@ void Studio::onResult(const QString &bestMove)
             emit boardChanged();
             requestMatchMove();
         } else {
-            setMessage("Motor senaryo için geçerli bir hamle göndermedi.");
+            setMessage(tr("The engine did not send a legal move for the match."));
         }
         emit playbackChanged();
     }
     emit engineChanged();
 }
 
+void Studio::refreshCards()
+{
+    const auto describe = [](const Position &root, const QList<EngineLine> &lines) {
+        QVariantList result;
+        for (const auto &line : lines) {
+            const auto card = root.describe(line);
+            if (!card.value("move").toString().isEmpty())
+                result << card;
+        }
+        return result;
+    };
+    cards = describe(position, primaryLines);
+    otherCards = otherPosition ? describe(*otherPosition, alternateLines) : QVariantList();
+}
+
 void Studio::collectAnalysis()
 {
-    const auto &root = searchingOther ? *otherPosition : position;
-    auto &results = searchingOther ? otherCards : cards;
-    for (const auto &line : engine.lines()) {
-        const auto card = root.describe(line);
-        if (!card.value("move").toString().isEmpty())
-            results << card;
-    }
-    if (results.isEmpty()) {
-        const QString message = "Motor bu renk için bir devam yolu göndermedi.";
+    auto &lines = searchingOther ? alternateLines : primaryLines;
+    lines = engine.lines();
+    refreshCards();
+    if ((searchingOther ? otherCards : cards).isEmpty()) {
+        const QString message = tr("The engine did not return a variation for this side.");
         if (searchingOther)
             otherNote = message;
         else

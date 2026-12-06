@@ -3,10 +3,12 @@
 #include "position.h"
 
 #include <QSettings>
+#include <QTranslator>
 #include <QUrl>
 
 class Studio : public QObject {
     Q_OBJECT
+    Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY languageChanged)
     Q_PROPERTY(QString cells READ cells NOTIFY boardChanged)
     Q_PROPERTY(QString fen READ fen NOTIFY boardChanged)
     Q_PROPERTY(bool whiteToMove READ whiteToMove NOTIFY boardChanged)
@@ -53,7 +55,7 @@ public:
     bool editing() const { return mode == Mode::Edit; }
     bool humanWhite() const { return playerWhite; }
     bool finished() const { return position.finished(); }
-    QString status() const { return editing() ? "Konum düzenleniyor" : shown().status(); }
+    QString status() const { return editing() ? tr("Editing position") : shown().status(); }
     QString selected() const { return selectedSquare; }
     QString lastMove() const { return editing() ? QString() : shown().lastMove(); }
     QStringList targets() const;
@@ -82,6 +84,8 @@ public:
     QString activity() const;
     QString message() const { return notice; }
 
+    QString language() const { return currentLanguage; }
+    void setLanguage(const QString &language);
     void setElo(int elo);
 
     Q_INVOKABLE void seekMove(int moves);
@@ -107,6 +111,7 @@ public:
     Q_INVOKABLE void removeEngine();
 
 signals:
+    void languageChanged();
     void boardChanged();
     void analysisChanged();
     void playbackChanged();
@@ -127,6 +132,7 @@ private:
     void saveEngines();
     void onResult(const QString &bestMove);
     void collectAnalysis();
+    void refreshCards();
     void requestMatchMove();
 
     void showMove(int moves);
@@ -149,6 +155,8 @@ private:
     QStringList promotionOptions;
     QVariantList cards;
     QVariantList otherCards;
+    QList<EngineLine> primaryLines;
+    QList<EngineLine> alternateLines;
     QString otherNote;
     std::optional<Position> otherPosition;
     bool searchingOther = false;
@@ -162,5 +170,7 @@ private:
     QString probePath;
     int probeIndex = -1;
     QString notice;
+    QString currentLanguage;
+    QTranslator translator;
     Uci engine;
 };

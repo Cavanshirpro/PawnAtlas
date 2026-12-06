@@ -13,7 +13,7 @@ ApplicationWindow {
     minimumWidth: 850
     minimumHeight: 650
     visible: true
-    title: "Piyon Atlası"
+    title: "PawnAtlas"
     color: "#161d19"
 
     Material.theme: Material.Dark
@@ -62,7 +62,7 @@ ApplicationWindow {
 
     FileDialog {
         id: engineFile
-        title: "UCI motorunun çalıştırılabilir dosyasını seçin"
+        title: qsTr("Select a UCI engine executable")
         onAccepted: window.studio.addEngine(selectedFile)
     }
 
@@ -78,7 +78,7 @@ ApplicationWindow {
 
     Dialog {
         id: promotion
-        title: "Piyon terfisi"
+        title: qsTr("Pawn promotion")
         anchors.centerIn: parent
         modal: true
         contentWidth: promotionOptions.implicitWidth
@@ -94,7 +94,7 @@ ApplicationWindow {
                     objectName: "promote_" + modelData
                     width: 60
                     height: 62
-                    Accessible.name: ({q: "Vezir", r: "Kale", b: "Fil", n: "At"})[modelData]
+                    Accessible.name: ({q: qsTr("Queen"), r: qsTr("Rook"), b: qsTr("Bishop"), n: qsTr("Knight")})[modelData]
                     onClicked: window.studio.promote(modelData)
                     contentItem: PieceGlyph {
                         piece: window.studio.whiteToMove ? promotionPiece.modelData.toUpperCase() : promotionPiece.modelData
@@ -123,16 +123,24 @@ ApplicationWindow {
                 PieceGlyph { anchors.fill: parent; piece: "n"; size: 31 }
             }
             Label {
-                text: "Piyon Atlası"
+                text: "PawnAtlas"
                 color: window.ink
                 font.family: "DejaVu Serif"
                 font.pixelSize: 27
                 font.weight: Font.DemiBold
             }
             Item { Layout.fillWidth: true }
+            ComboBox {
+                id: languageMenu
+                objectName: "languageMenu"
+                Accessible.name: qsTr("Language")
+                model: ["English", "Türkçe"]
+                currentIndex: window.studio.language === "tr" ? 1 : 0
+                onActivated: index => window.studio.language = index === 1 ? "tr" : "en"
+            }
             AtlasButton {
                 objectName: "gameTab"
-                text: "Oyun"
+                text: qsTr("Play")
                 highlighted: window.studio.playing
                 onClicked: {
                     if (!window.studio.playing)
@@ -141,7 +149,7 @@ ApplicationWindow {
             }
             AtlasButton {
                 objectName: "studyTab"
-                text: "Analiz"
+                text: qsTr("Analyze")
                 highlighted: !window.studio.playing
                 onClicked: {
                     if (window.studio.scenarioOpen)
@@ -178,12 +186,12 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     font.pixelSize: 18
                     font.weight: Font.DemiBold
-                    text: (window.studio.scenarioOpen ? "Senaryo · " : window.studio.reviewing ? "Geçmiş · " : "") + window.studio.status
+                    text: (window.studio.scenarioOpen ? qsTr("Scenario · ") : window.studio.reviewing ? qsTr("History · ") : "") + window.studio.status
                     elide: Text.ElideRight
                 }
                 Button {
                     flat: true
-                    text: "Tahtayı çevir"
+                    text: qsTr("Flip board")
                     onClicked: window.flipped = !window.flipped
                 }
             }
@@ -218,7 +226,7 @@ ApplicationWindow {
                     AtlasButton {
                         objectName: "previousMove"
                         text: "‹"
-                        Accessible.name: "Önceki hamle"
+                        Accessible.name: qsTr("Previous move")
                         leftPadding: 0
                         rightPadding: 0
                         font.pixelSize: 22
@@ -260,14 +268,14 @@ ApplicationWindow {
                         Label {
                             anchors.centerIn: parent
                             visible: window.studio.history.length === 0
-                            text: "Henüz hamle yok"
+                            text: qsTr("No moves yet")
                             color: window.muted
                         }
                     }
                     AtlasButton {
                         objectName: "nextMove"
                         text: "›"
-                        Accessible.name: "Sonraki hamle"
+                        Accessible.name: qsTr("Next move")
                         leftPadding: 0
                         rightPadding: 0
                         font.pixelSize: 22
@@ -278,7 +286,7 @@ ApplicationWindow {
                         ToolTip.text: Accessible.name
                     }
                     Button {
-                        text: "Sona"
+                        text: qsTr("Latest")
                         enabled: window.studio.reviewing
                         onClicked: window.studio.seekMove(window.studio.history.length)
                     }
@@ -310,7 +318,7 @@ ApplicationWindow {
                         anchors.margins: 15
                         spacing: 4
 
-                        Label { text: "Satranç motoru"; font.pixelSize: 18; font.weight: Font.DemiBold }
+                        Label { text: qsTr("Chess engine"); font.pixelSize: 18; font.weight: Font.DemiBold }
                         RowLayout {
                             Layout.fillWidth: true
                             ComboBox {
@@ -320,19 +328,19 @@ ApplicationWindow {
                                 textRole: "name"
                                 model: window.studio.engines
                                 currentIndex: window.studio.engineIndex
-                                displayText: currentIndex < 0 ? "Motor seçin" : currentText
+                                displayText: currentIndex < 0 ? qsTr("Select an engine") : currentText
                                 enabled: count > 0 && !window.studio.busy && !window.studio.scenarioOpen
                                 onActivated: index => window.studio.selectEngine(index)
                             }
                             AtlasButton {
                                 objectName: "addEngine"
-                                text: "Ekle"
+                                text: qsTr("Add")
                                 enabled: !window.studio.busy && !window.studio.scenarioOpen
                                 onClicked: engineFile.open()
                             }
                             ToolButton {
                                 text: "×"
-                                Accessible.name: "Seçili motoru listeden kaldır"
+                                Accessible.name: qsTr("Remove the selected engine")
                                 enabled: engineSelector.currentIndex >= 0 && !window.studio.busy && !window.studio.scenarioOpen
                                 onClicked: window.studio.removeEngine()
                                 ToolTip.visible: hovered
@@ -373,22 +381,22 @@ ApplicationWindow {
                     spacing: 7
 
                     Label {
-                        text: "Motora karşı"
+                        text: qsTr("Play the engine")
                         font.family: "DejaVu Serif"
                         font.pixelSize: 27
                     }
                     RowLayout {
                         Layout.fillWidth: true
-                        Label { text: "Taş rengin"; color: window.muted; Layout.fillWidth: true }
+                        Label { text: qsTr("Play as"); color: window.muted; Layout.fillWidth: true }
                         ComboBox {
                             id: gameSide
-                            model: ["Beyaz", "Siyah"]
+                            model: [qsTr("White"), qsTr("Black")]
                         }
                     }
                     RowLayout {
                         Layout.fillWidth: true
                         visible: window.studio.eloMin > 0
-                        Label { text: "Motor Elo"; color: window.muted; Layout.fillWidth: true }
+                        Label { text: qsTr("Engine Elo"); color: window.muted; Layout.fillWidth: true }
                         SpinBox {
                             objectName: "eloInput"
                             from: window.studio.eloMin
@@ -402,7 +410,7 @@ ApplicationWindow {
                     }
                     CheckBox {
                         visible: window.studio.eloMin > 0
-                        text: "Tam güç"
+                        text: qsTr("Full strength")
                         objectName: "fullStrength"
                         checked: window.studio.elo === 0
                         onToggled: window.studio.elo = checked ? 0 : Math.max(window.studio.eloMin, 1500)
@@ -410,7 +418,7 @@ ApplicationWindow {
                     Label {
                         visible: window.studio.engineIndex >= 0 && window.studio.eloMin === 0
                         Layout.fillWidth: true
-                        text: "Bu motor UCI üzerinden Elo ayarı sunmuyor."
+                        text: qsTr("This engine does not support UCI Elo.")
                         wrapMode: Text.WordWrap
                         color: window.muted
                     }
@@ -418,14 +426,14 @@ ApplicationWindow {
                         objectName: "newGame"
                         Layout.fillWidth: true
                         highlighted: true
-                        text: "Yeni oyun"
+                        text: qsTr("New game")
                         onClicked: window.startGame(gameSide.currentIndex === 0)
                     }
                     Button {
                         Layout.fillWidth: true
                         visible: !window.studio.busy && !window.studio.finished
                                  && window.studio.whiteToMove !== window.studio.humanWhite
-                        text: "Motor hamlesi iste"
+                        text: qsTr("Request engine move")
                         onClicked: window.studio.requestReply()
                     }
                 }
@@ -434,8 +442,8 @@ ApplicationWindow {
                     visible: window.studio.editing
                     Layout.fillWidth: true
                     spacing: 7
-                    Label { text: "Konum kur"; font.family: "DejaVu Serif"; font.pixelSize: 27 }
-                    Label { text: "Taşı seç, ardından kareye tıkla."; color: window.muted }
+                    Label { text: qsTr("Set up a position"); font.family: "DejaVu Serif"; font.pixelSize: 27 }
+                    Label { text: qsTr("Choose a piece, then click a square."); color: window.muted }
                     GridLayout {
                         Layout.fillWidth: true
                         columns: 6
@@ -449,8 +457,8 @@ ApplicationWindow {
                                 objectName: "piece_" + modelData
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 42
-                                Accessible.name: (modelData === modelData.toUpperCase() ? "Beyaz " : "Siyah ")
-                                    + ({k: "şah", q: "vezir", r: "kale", b: "fil", n: "at", p: "piyon"})[modelData.toLowerCase()]
+                                Accessible.name: (modelData === modelData.toUpperCase() ? qsTr("White ") : qsTr("Black "))
+                                    + ({k: qsTr("king"), q: qsTr("queen"), r: qsTr("rook"), b: qsTr("bishop"), n: qsTr("knight"), p: qsTr("pawn")})[modelData.toLowerCase()]
                                 onClicked: window.brush = modelData
                                 background: Rectangle {
                                     color: "#788974"
@@ -466,12 +474,12 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         spacing: 5
                         Button {
-                            text: "Silgi"
+                            text: qsTr("Eraser")
                             highlighted: window.brush === "-"
                             onClicked: window.brush = "-"
                         }
                         Button {
-                            text: "Boşalt"
+                            text: qsTr("Clear board")
                             objectName: "clearBoard"
                             onClicked: {
                                 window.studio.clearDraft(false)
@@ -480,7 +488,7 @@ ApplicationWindow {
                             }
                         }
                         Button {
-                            text: "Başlangıç dizilimi"
+                            text: qsTr("Starting position")
                             onClicked: {
                                 window.studio.clearDraft(true)
                                 window.setRights("KQkq")
@@ -491,28 +499,28 @@ ApplicationWindow {
                     }
                     RowLayout {
                         Layout.fillWidth: true
-                        Label { text: "Hamle sırası"; Layout.fillWidth: true; color: window.muted }
-                        ComboBox { id: editWhite; objectName: "editWhite"; model: ["Beyaz", "Siyah"] }
+                        Label { text: qsTr("Side to move"); Layout.fillWidth: true; color: window.muted }
+                        ComboBox { id: editWhite; objectName: "editWhite"; model: [qsTr("White"), qsTr("Black")] }
                     }
-                    Label { text: "Rok hakları"; color: window.muted }
+                    Label { text: qsTr("Castling rights"); color: window.muted }
                     GridLayout {
                         columns: 2
-                        CheckBox { id: shortWhite; text: "Beyaz kısa" }
-                        CheckBox { id: longWhite; text: "Beyaz uzun" }
-                        CheckBox { id: shortBlack; text: "Siyah kısa" }
-                        CheckBox { id: longBlack; text: "Siyah uzun" }
+                        CheckBox { id: shortWhite; text: qsTr("White O-O") }
+                        CheckBox { id: longWhite; text: qsTr("White O-O-O") }
+                        CheckBox { id: shortBlack; text: qsTr("Black O-O") }
+                        CheckBox { id: longBlack; text: qsTr("Black O-O-O") }
                     }
                     TextField {
                         id: epField
                         Layout.fillWidth: true
-                        placeholderText: "Geçerken alma karesi (isteğe bağlı)"
+                        placeholderText: qsTr("En passant square (optional)")
                         maximumLength: 2
                     }
                     RowLayout {
-                        Button { text: "Vazgeç"; onClicked: window.studio.cancelEdit() }
+                        Button { text: qsTr("Cancel"); onClicked: window.studio.cancelEdit() }
                         AtlasButton {
                             objectName: "applyPosition"
-                            text: "Konumu kullan"
+                            text: qsTr("Use position")
                             highlighted: true
                             onClicked: window.studio.applyDraft(editWhite.currentIndex === 0, window.rights(), epField.text)
                         }

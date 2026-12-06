@@ -33,14 +33,14 @@ void Uci::start(const QString &path, const QString &position, int elo,
             readLine(QString::fromUtf8(job->readLine()).simplified());
     });
     connect(job, &QProcess::errorOccurred, this, [this, job](QProcess::ProcessError) {
-        fail("Motor hatası · " + job->errorString());
+        fail(tr("Engine error · ") + job->errorString());
     });
     connect(job, &QProcess::finished, this, [this](int, QProcess::ExitStatus) {
-        fail("Motor yanıt vermeden kapandı.");
+        fail(tr("The engine closed without responding."));
     });
     deadline.setSingleShot(true);
     connect(&deadline, &QTimer::timeout, this, [this] {
-        fail("Motor yanıtı zaman aşımına uğradı.");
+        fail(tr("The engine response timed out."));
     });
     deadline.start(milliseconds + 5000);
     job->start();

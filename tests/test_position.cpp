@@ -61,7 +61,7 @@ private slots:
         for (const auto move : {"f2f3", "e7e5", "g2g4", "d8h4"})
             QVERIFY(position.play(move));
         QVERIFY(position.finished());
-        QVERIFY(position.status().contains("Siyah kazandı"));
+        QVERIFY(position.status().contains("Black wins"));
     }
 
     void promotionAndCastling()
@@ -96,7 +96,7 @@ private slots:
         QCOMPARE(card.value("move").toString(), QString("e4"));
         QCOMPARE(card.value("reply").toString(), QString("e5"));
         QVERIFY(card.value("line").toString().contains("Nf3"));
-        QVERIFY(card.value("plan").toString().contains("merkez"));
+        QVERIFY(card.value("plan").toString().contains("central"));
     }
 };
 

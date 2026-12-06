@@ -8,15 +8,15 @@ ColumnLayout {
     spacing: 10
 
     Label {
-        text: "Senaryo"
+        text: qsTr("Scenario")
         font.family: "DejaVu Serif"
         font.pixelSize: 26
     }
     Label {
         Layout.fillWidth: true
         text: panel.studio.matchScenario
-            ? "Beyaz " + panel.studio.scenarioWhiteElo + " Elo  ·  Siyah " + panel.studio.scenarioBlackElo + " Elo"
-            : "Motorun devam yolu"
+            ? qsTr("White %1 Elo · Black %2 Elo").arg(panel.studio.scenarioWhiteElo).arg(panel.studio.scenarioBlackElo)
+            : qsTr("Engine variation")
         color: "#bac3b5"
         wrapMode: Text.WordWrap
     }
@@ -36,9 +36,9 @@ ColumnLayout {
             objectName: "toggleScenario"
             Layout.fillWidth: true
             highlighted: true
-            text: panel.studio.scenarioPlaying ? "Duraklat"
-                : panel.studio.matchScenario && panel.studio.scenarioResult === "" ? "Maça devam et"
-                : panel.studio.moveIndex === panel.studio.history.length ? "Yeniden oynat" : "Oynat"
+            text: panel.studio.scenarioPlaying ? qsTr("Pause")
+                : panel.studio.matchScenario && panel.studio.scenarioResult === "" ? qsTr("Resume match")
+                : panel.studio.moveIndex === panel.studio.history.length ? qsTr("Replay") : qsTr("Play")
             onClicked: {
                 if (panel.studio.scenarioPlaying)
                     panel.studio.pauseScenario()
@@ -47,7 +47,7 @@ ColumnLayout {
             }
         }
         Button {
-            text: "Başa dön"
+            text: qsTr("Go to start")
             enabled: panel.studio.moveIndex > 0
             onClicked: panel.studio.seekMove(0)
         }
@@ -55,7 +55,7 @@ ColumnLayout {
 
     Slider {
         Layout.fillWidth: true
-        Accessible.name: "Senaryodaki hamle"
+        Accessible.name: qsTr("Scenario move")
         from: 0
         to: panel.studio.history.length
         value: panel.studio.moveIndex
@@ -67,13 +67,13 @@ ColumnLayout {
     Label {
         Layout.fillWidth: true
         horizontalAlignment: Text.AlignHCenter
-        text: panel.studio.moveIndex + " / " + panel.studio.history.length + " yarım hamle"
+        text: panel.studio.moveIndex + " / " + panel.studio.history.length + qsTr(" plies")
         color: "#bac3b5"
     }
 
     Button {
         objectName: "closeScenario"
-        text: "Analize dön"
+        text: qsTr("Back to analysis")
         onClicked: panel.studio.closeScenario()
     }
 }

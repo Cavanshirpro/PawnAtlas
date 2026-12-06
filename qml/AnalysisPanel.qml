@@ -30,13 +30,13 @@ ColumnLayout {
         Layout.fillWidth: true
         Label {
             Layout.fillWidth: true
-            text: "Konum analizi"
+            text: qsTr("Position analysis")
             font.family: "DejaVu Serif"
             font.pixelSize: 25
         }
         Button {
             objectName: "editPosition"
-            text: "Konumu kur"
+            text: qsTr("Set up board")
             enabled: !panel.studio.reviewing
             onClicked: panel.editRequested()
         }
@@ -46,17 +46,17 @@ ColumnLayout {
         Layout.fillWidth: true
         ComboBox {
             id: searchTime
-            Accessible.name: "Renk başına analiz süresi"
-            model: ["1 saniye", "3 saniye", "8 saniye"]
+            Accessible.name: qsTr("Analysis time per side")
+            model: [qsTr("1 second"), qsTr("3 seconds"), qsTr("8 seconds")]
             ToolTip.visible: hovered
-            ToolTip.text: "Renk başına arama süresi"
+            ToolTip.text: qsTr("Search time per side")
             currentIndex: 1
             enabled: !panel.studio.analyzing
         }
         AtlasButton {
             objectName: "analyze"
             Layout.fillWidth: true
-            text: panel.studio.analyzing ? "Durdur" : "İki rengi analiz et"
+            text: panel.studio.analyzing ? qsTr("Stop") : qsTr("Analyze both sides")
             highlighted: true
             enabled: panel.studio.analyzing || (!panel.studio.busy && !panel.studio.finished && !panel.studio.reviewing)
             onClicked: {
@@ -73,10 +73,10 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
-        Label { Layout.fillWidth: true; text: "Elo ayarlı maç"; color: panel.muted }
+        Label { Layout.fillWidth: true; text: qsTr("Engine match"); color: panel.muted }
         Button {
             objectName: "matchSettings"
-            text: panel.showMatchSettings ? "Ayarları gizle" : "Elo ayarla"
+            text: panel.showMatchSettings ? qsTr("Hide Elo settings") : qsTr("Set Elo")
             onClicked: panel.showMatchSettings = !panel.showMatchSettings
         }
     }
@@ -89,7 +89,7 @@ ColumnLayout {
         Label {
             Layout.fillWidth: true
             visible: panel.studio.eloMin === 0
-            text: "Elo ayarını destekleyen bir UCI motoru seçin."
+            text: qsTr("Select a UCI engine that supports Elo limits.")
             wrapMode: Text.WordWrap
             color: panel.muted
         }
@@ -99,21 +99,21 @@ ColumnLayout {
             visible: panel.studio.eloMin > 0
             columns: 2
             rowSpacing: 3
-            Label { text: "Beyaz Elo"; Layout.fillWidth: true }
+            Label { text: qsTr("White Elo"); Layout.fillWidth: true }
             SpinBox {
                 id: whiteElo
                 objectName: "whiteScenarioElo"
-                Accessible.name: "Beyaz Elo"
+                Accessible.name: qsTr("White Elo")
                 from: panel.studio.eloMin
                 to: panel.studio.eloMax
                 value: panel.studio.scenarioWhiteElo
                 editable: true
             }
-            Label { text: "Siyah Elo"; Layout.fillWidth: true }
+            Label { text: qsTr("Black Elo"); Layout.fillWidth: true }
             SpinBox {
                 id: blackElo
                 objectName: "blackScenarioElo"
-                Accessible.name: "Siyah Elo"
+                Accessible.name: qsTr("Black Elo")
                 from: panel.studio.eloMin
                 to: panel.studio.eloMax
                 value: panel.studio.scenarioBlackElo
@@ -125,13 +125,13 @@ ColumnLayout {
             id: useCandidate
             visible: panel.selectedLine !== null && panel.studio.eloMin > 0
             checked: true
-            text: "Seçili aday hamleyle başla"
+            text: qsTr("Start with the selected move")
         }
 
         AtlasButton {
             objectName: "startMatch"
             Layout.fillWidth: true
-            text: "Maçı oynat"
+            text: qsTr("Start match")
             highlighted: true
             enabled: !panel.studio.busy && !panel.studio.finished && !panel.studio.reviewing
                      && panel.studio.eloMin > 0
@@ -154,9 +154,9 @@ ColumnLayout {
                 readonly property bool isWhite: modelData
                 objectName: isWhite ? "whiteAnalysis" : "blackAnalysis"
                 Layout.fillWidth: true
-                text: isWhite ? "Beyaz" : "Siyah"
+                text: isWhite ? qsTr("White") : qsTr("Black")
                 highlighted: panel.whiteSelected === isWhite
-                Accessible.description: highlighted ? "Seçili renk" : ""
+                Accessible.description: highlighted ? qsTr("Selected side") : ""
                 onClicked: {
                     panel.whiteSelected = isWhite
                     panel.selectedIndex = 0
@@ -169,13 +169,13 @@ ColumnLayout {
         Layout.fillWidth: true
         Label {
             Layout.fillWidth: true
-            text: panel.actualTurn ? "Tahtadaki hamle sırası" : "Bu renk oynasaydı"
+            text: panel.actualTurn ? qsTr("Side to move") : qsTr("If this side moved")
             color: panel.muted
             font.pixelSize: 12
         }
         AtlasButton {
             objectName: "watchVariation"
-            text: "Devam yolunu izle"
+            text: qsTr("Watch variation")
             visible: panel.selectedLine !== null
             enabled: !panel.studio.busy && !panel.studio.reviewing
             onClicked: panel.studio.watchVariation(panel.whiteSelected, panel.selectedIndex)
@@ -187,9 +187,9 @@ ColumnLayout {
         visible: panel.variations.length === 0
         text: !panel.actualTurn && panel.studio.otherAnalysisNote
             ? panel.studio.otherAnalysisNote
-            : panel.studio.analyzing ? "Bu renk için sonuç bekleniyor."
+            : panel.studio.analyzing ? qsTr("Waiting for this side.")
             : panel.studio.finished ? panel.studio.status
-            : "Bu renk için aday hamleler burada görünecek."
+            : qsTr("Candidate moves will appear here.")
         color: panel.muted
         wrapMode: Text.WordWrap
     }
@@ -208,7 +208,7 @@ ColumnLayout {
             leftPadding: 10
             rightPadding: 10
             hoverEnabled: true
-            Accessible.name: modelData.move + (modelData.winLabel ? ", kazanma tahmini " + modelData.winLabel : "")
+            Accessible.name: modelData.move + (modelData.winLabel ? qsTr(", estimated win chance ") + modelData.winLabel : "")
             onClicked: panel.selectedIndex = index
             background: Rectangle {
                 radius: 7
@@ -231,7 +231,7 @@ ColumnLayout {
                     font.pixelSize: 12
                 }
                 Label {
-                    text: candidate.modelData.winLabel ? "Kazanma " + candidate.modelData.winLabel : "WDL yok"
+                    text: candidate.modelData.winLabel ? qsTr("Win ") + candidate.modelData.winLabel : qsTr("No WDL")
                     color: candidate.lineColor
                     font.weight: Font.DemiBold
                     font.pixelSize: 12
@@ -257,7 +257,7 @@ ColumnLayout {
             Label {
                 Layout.fillWidth: true
                 text: panel.selectedLine && panel.selectedLine.reply
-                    ? "Olası yanıt  " + panel.selectedLine.reply : "Devam yolu"
+                    ? qsTr("Likely reply  ") + panel.selectedLine.reply : qsTr("Variation")
                 font.weight: Font.DemiBold
             }
             Label {
@@ -269,13 +269,13 @@ ColumnLayout {
             }
             Label {
                 Layout.fillWidth: true
-                text: panel.selectedLine ? "Beyaz açısından skor " + panel.selectedLine.score
-                                          + "  ·  Derinlik " + panel.selectedLine.depth : ""
+                text: panel.selectedLine ? qsTr("Evaluation for White ") + panel.selectedLine.score
+                                          + qsTr("  ·  Depth ") + panel.selectedLine.depth : ""
                 color: panel.muted
                 font.pixelSize: 12
             }
             Label {
-                text: panel.whiteSelected ? "Beyazın planı" : "Siyahın planı"
+                text: panel.whiteSelected ? qsTr("White’s plan") : qsTr("Black’s plan")
                 font.weight: Font.DemiBold
             }
             Label {
@@ -285,7 +285,7 @@ ColumnLayout {
             }
             Label {
                 visible: replyPlan.text !== ""
-                text: panel.whiteSelected ? "Siyahın planı" : "Beyazın planı"
+                text: panel.whiteSelected ? qsTr("Black’s plan") : qsTr("White’s plan")
                 font.weight: Font.DemiBold
             }
             Label {
@@ -299,7 +299,7 @@ ColumnLayout {
                 flat: true
                 visible: panel.actualTurn
                 enabled: panel.selectedLine !== null && !panel.studio.reviewing
-                text: "Bu hamleyi dene"
+                text: qsTr("Play this move")
                 onClicked: panel.studio.playCandidate(panel.selectedLine.uci)
             }
         }
@@ -308,7 +308,7 @@ ColumnLayout {
     Label {
         Layout.fillWidth: true
         visible: panel.variations.some(line => line.winLabel !== "")
-        text: "Yüzde, motorun eşit güçte oyunlar için ürettiği kazanma tahminidir."
+        text: qsTr("Win chances use the engine’s model for equally matched play.")
         color: panel.muted
         font.pixelSize: 12
         wrapMode: Text.WordWrap

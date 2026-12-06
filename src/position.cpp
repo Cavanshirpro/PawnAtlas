@@ -1,5 +1,6 @@
 #include "position.h"
 
+#include <QCoreApplication>
 #include <QLocale>
 #include <QRegularExpression>
 #include <utility>
@@ -33,12 +34,12 @@ Move legalMove(const Board &board, const QString &notation)
 QString namedPiece(PieceType type)
 {
     switch (static_cast<int>(type)) {
-    case static_cast<int>(PieceType::PAWN): return "Piyon";
-    case static_cast<int>(PieceType::KNIGHT): return "At";
-    case static_cast<int>(PieceType::BISHOP): return "Fil";
-    case static_cast<int>(PieceType::ROOK): return "Kale";
-    case static_cast<int>(PieceType::QUEEN): return "Vezir";
-    case static_cast<int>(PieceType::KING): return "Şah";
+    case static_cast<int>(PieceType::PAWN): return QCoreApplication::translate("Position", "pawn");
+    case static_cast<int>(PieceType::KNIGHT): return QCoreApplication::translate("Position", "knight");
+    case static_cast<int>(PieceType::BISHOP): return QCoreApplication::translate("Position", "bishop");
+    case static_cast<int>(PieceType::ROOK): return QCoreApplication::translate("Position", "rook");
+    case static_cast<int>(PieceType::QUEEN): return QCoreApplication::translate("Position", "queen");
+    case static_cast<int>(PieceType::KING): return QCoreApplication::translate("Position", "king");
     default: return {};
     }
 }
@@ -59,13 +60,13 @@ Hint planFor(const Board &before, const Move &move, const QString &san)
     const auto side = before.sideToMove();
     const QString target = coordinate(move).mid(2, 2);
     if (san.endsWith('#'))
-        return {Mate, san + " ile matı tamamlamak."};
+        return {Mate, QCoreApplication::translate("Position", "%1 delivers checkmate.").arg(san)};
     if (move.typeOf() == Move::CASTLING)
-        return {Safety, san + " ile şahı güvene alıp kaleyi oyuna katmak."};
+        return {Safety, QCoreApplication::translate("Position", "%1 protects the king and brings the rook into play.").arg(san)};
     if (move.typeOf() == Move::PROMOTION)
-        return {PassedPawn, san + " ile geçer piyonu terfi ettirmek."};
+        return {PassedPawn, QCoreApplication::translate("Position", "%1 promotes the passed pawn.").arg(san)};
     if (before.at(move.to()) != Piece::NONE || move.typeOf() == Move::ENPASSANT)
-        return {Capture, san + " ile " + target + " karesindeki taşı almak."};
+        return {Capture, QCoreApplication::translate("Position", "%1 captures the piece on %2.").arg(san, target)};
 
     Board after = before;
     after.makeMove(move);
@@ -81,30 +82,30 @@ Hint planFor(const Board &before, const Move &move, const QString &san)
             }
         }
         if (passed)
-            return {PassedPawn, san + " ile geçer piyonu terfi karesine yaklaştırmak."};
+            return {PassedPawn, QCoreApplication::translate("Position", "%1 advances the passed pawn toward promotion.").arg(san)};
         if (file >= 2 && file <= 5)
-            return {Center, san + " ile merkezdeki piyon dengesini değiştirmek."};
-        return {PawnStructure, san + " ile " + target.left(1) + " hattındaki piyon yapısını değiştirmek."};
+            return {Center, QCoreApplication::translate("Position", "%1 changes the balance of central pawns.").arg(san)};
+        return {PawnStructure, QCoreApplication::translate("Position", "%1 changes the pawn structure on the %2-file.").arg(san, target.left(1))};
     }
     if (piece == PieceType::ROOK) {
         if (before.occ().count() == 3)
-            return {Mate, san + " ile rakip şahın alanını kale ile daraltmak."};
+            return {Mate, QCoreApplication::translate("Position", "%1 uses the rook to restrict the opposing king.").arg(san)};
         const auto pawns = after.pieces(PieceType::PAWN, Color::WHITE) |
                            after.pieces(PieceType::PAWN, Color::BLACK);
         if (!(pawns & Bitboard(0x0101010101010101ULL << file)))
-            return {OpenFile, san + " ile kaleyi açık " + target.left(1) + " hattına yerleştirmek."};
+            return {OpenFile, QCoreApplication::translate("Position", "%1 places the rook on the open %2-file.").arg(san, target.left(1))};
     }
     if (piece == PieceType::KING && before.occ().count() <= 8) {
         if (before.occ().count() == 3 && before.us(side).count() == 1)
-            return {Safety, san + " ile şahı rakibin mat ağına karşı hareketli tutmak."};
+            return {Safety, QCoreApplication::translate("Position", "%1 keeps the king mobile against the mating net.").arg(san)};
         if (Square::distance(move.to(), before.kingSq(~side)) <
             Square::distance(move.from(), before.kingSq(~side)))
-            return {KingActivity, san + " ile oyun sonunda şahı rakibe yaklaştırmak."};
+            return {KingActivity, QCoreApplication::translate("Position", "%1 brings the king closer in the endgame.").arg(san)};
     }
     if ((piece == PieceType::KNIGHT || piece == PieceType::BISHOP) &&
         Square::back_rank(move.from(), side))
-        return {Development, san + " ile " + (piece == PieceType::KNIGHT ? "atı" : "fili") + " geliştirip " + target + " karesinde etkinleştirmek."};
-    return {Quiet, san + " ile " + namedPiece(piece).toLower() + " için " + target + " karesini kullanmak."};
+        return {Development, QCoreApplication::translate("Position", "%1 develops the %2 to %3.").arg(san, namedPiece(piece), target)};
+    return {Quiet, QCoreApplication::translate("Position", "%1 repositions the %2 on %3.").arg(san, namedPiece(piece), target)};
 }
 
 QString summarize(const QMap<Motif, QString> &hints)
@@ -166,17 +167,17 @@ bool Position::setup(const QString &cells, bool white, const QString &castling,
         return false;
     };
     if (!boardPattern.match(cells).hasMatch() || cells.count('K') != 1 || cells.count('k') != 1)
-        return reject("Tahtada iki renkten de tam bir şah bulunmalı.");
+        return reject(QCoreApplication::translate("Position", "The board must have exactly one king of each color."));
     for (const auto pawn : {QChar('P'), QChar('p')}) {
         if (cells.left(8).contains(pawn) || cells.right(8).contains(pawn))
-            return reject("Piyonlar birinci veya sekizinci yataya yerleştirilemez.");
+            return reject(QCoreApplication::translate("Position", "Pawns cannot be placed on the first or eighth rank."));
         if (cells.count(pawn) > 8)
-            return reject("Bir renkte en fazla sekiz piyon olabilir.");
+            return reject(QCoreApplication::translate("Position", "A side can have at most eight pawns."));
         const auto count = std::count_if(cells.begin(), cells.end(), [pawn](QChar cell) {
             return cell.isLetter() && cell.isUpper() == pawn.isUpper();
         });
         if (count > 16)
-            return reject("Bir renkte en fazla 16 taş olabilir.");
+            return reject(QCoreApplication::translate("Position", "A side can have at most 16 pieces."));
         const QString pieces = pawn.isUpper() ? "NBRQ" : "nbrq";
         int promoted = 0;
         for (const QChar piece : pieces) {
@@ -184,11 +185,11 @@ bool Position::setup(const QString &cells, bool white, const QString &castling,
             promoted += qMax<qsizetype>(0, cells.count(piece) - startingCount);
         }
         if (promoted > 8 - cells.count(pawn))
-            return reject("Fazladan taşlar için yeterli piyon terfisi mümkün değil.");
+            return reject(QCoreApplication::translate("Position", "There are too few missing pawns to account for the extra pieces."));
     }
 
     if (!rightsPattern.match(castling).hasMatch())
-        return reject("Rok hakları geçersiz.");
+        return reject(QCoreApplication::translate("Position", "Invalid castling rights."));
     const QString rights = "KQkq";
     const int rooks[] = {63, 56, 7, 0};
     for (int i = 0; i < 4; ++i) {
@@ -196,21 +197,21 @@ bool Position::setup(const QString &cells, bool white, const QString &castling,
         if (castling.contains(rights.at(i)) &&
             (cells.at(upper ? 60 : 4) != (upper ? 'K' : 'k') ||
              cells.at(rooks[i]) != (upper ? 'R' : 'r')))
-            return reject("Rok hakkı için şah ve ilgili kale başlangıç karelerinde olmalı.");
+            return reject(QCoreApplication::translate("Position", "Castling rights require the king and its rook on their starting squares."));
     }
 
     const QString ep = enPassant.trimmed().isEmpty() ? "-" : enPassant.trimmed();
     if (ep != "-") {
         const QRegularExpression target(white ? "^[a-h]6$" : "^[a-h]3$");
         if (!target.match(ep).hasMatch())
-            return reject("Geçerken alma karesi bu hamle sırası için geçersiz.");
+            return reject(QCoreApplication::translate("Position", "The en passant square is invalid for this side to move."));
         const int file = ep.at(0).unicode() - 'a';
         const int targetIndex = (white ? 16 : 40) + file;
         const int pawnIndex = targetIndex + (white ? 8 : -8);
         const int sourceIndex = targetIndex + (white ? -8 : 8);
         if (cells.at(targetIndex) != '-' || cells.at(sourceIndex) != '-' ||
             cells.at(pawnIndex) != (white ? 'p' : 'P'))
-            return reject("Geçerken alma karesi ile piyon dizilimi uyuşmuyor.");
+            return reject(QCoreApplication::translate("Position", "The pawn placement does not match the en passant square."));
     }
 
     QString layout;
@@ -233,9 +234,9 @@ bool Position::setup(const QString &cells, bool white, const QString &castling,
         .arg(layout, white ? "w" : "b", castling.isEmpty() ? "-" : castling, ep);
     Board candidate;
     if (!candidate.setFen(fen.toStdString()))
-        return reject("Konum okunamadı.");
+        return reject(QCoreApplication::translate("Position", "Could not read the position."));
     if (candidate.isAttacked(candidate.kingSq(~candidate.sideToMove()), candidate.sideToMove()))
-        return reject("Hamle sırası rakipteyken diğer şah tehdit altında olamaz.");
+        return reject(QCoreApplication::translate("Position", "The king of the side waiting to move cannot be in check."));
     board = std::move(candidate);
     initialFen = this->fen();
     sanHistory.clear();
@@ -315,14 +316,14 @@ QString Position::status() const
 {
     switch (board.isGameOver().first) {
     case GameResultReason::CHECKMATE:
-        return whiteToMove() ? "Şah mat · Siyah kazandı" : "Şah mat · Beyaz kazandı";
-    case GameResultReason::STALEMATE: return "Pat · Berabere";
-    case GameResultReason::INSUFFICIENT_MATERIAL: return "Yetersiz taş · Berabere";
-    case GameResultReason::FIFTY_MOVE_RULE: return "50 hamle kuralı · Berabere";
-    case GameResultReason::THREEFOLD_REPETITION: return "Üç konum tekrarı · Berabere";
+        return whiteToMove() ? QCoreApplication::translate("Position", "Checkmate · Black wins") : QCoreApplication::translate("Position", "Checkmate · White wins");
+    case GameResultReason::STALEMATE: return QCoreApplication::translate("Position", "Stalemate · Draw");
+    case GameResultReason::INSUFFICIENT_MATERIAL: return QCoreApplication::translate("Position", "Insufficient material · Draw");
+    case GameResultReason::FIFTY_MOVE_RULE: return QCoreApplication::translate("Position", "Fifty-move rule · Draw");
+    case GameResultReason::THREEFOLD_REPETITION: return QCoreApplication::translate("Position", "Threefold repetition · Draw");
     default:
-        return (whiteToMove() ? QString("Beyazın sırası") : QString("Siyahın sırası"))
-            + (board.inCheck() ? " · Şah" : "");
+        return (whiteToMove() ? QCoreApplication::translate("Position", "White to move") : QCoreApplication::translate("Position", "Black to move"))
+            + (board.inCheck() ? QCoreApplication::translate("Position", " · Check") : "");
     }
 }
 
@@ -351,11 +352,12 @@ QVariantMap Position::describe(const EngineLine &line) const
     const QString sign = whiteScore > 0 ? "+" : whiteScore < 0 ? "−" : "";
     const QString score = sign + (line.mate
         ? QString("M%1").arg(qAbs(whiteScore))
-        : QLocale(QLocale::Turkish).toString(qAbs(whiteScore) / 100.0, 'f', 2));
+        : QLocale().toString(qAbs(whiteScore) / 100.0, 'f', 2));
     const auto firstMove = line.moves.value(0);
     const double winPercent = line.winPermille < 0 ? -1.0 : line.winPermille / 10.0;
     const QString winLabel = line.winPermille < 0 ? QString()
-        : "%" + QLocale(QLocale::Turkish).toString(winPercent, 'f', line.winPermille % 10 ? 1 : 0);
+        : QCoreApplication::translate("Position", "%1%").arg(
+              QLocale().toString(winPercent, 'f', line.winPermille % 10 ? 1 : 0));
     return {{"from", firstMove.left(2)}, {"to", firstMove.mid(2, 2)},
             {"winPercent", winPercent}, {"winLabel", winLabel},
             {"move", san.value(0)}, {"reply", san.value(1)}, {"line", san.join("  ")},

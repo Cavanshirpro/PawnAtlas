@@ -146,9 +146,9 @@ Item {
                         anchors.fill: parent
                         hoverEnabled: true
                         Accessible.name: tile.coordinate
-                        Accessible.description: tile.piece === "-" ? "Boş"
-                            : (tile.piece === tile.piece.toUpperCase() ? "Beyaz " : "Siyah ")
-                              + ({k: "şah", q: "vezir", r: "kale", b: "fil", n: "at", p: "piyon"})[tile.piece.toLowerCase()]
+                        Accessible.description: tile.piece === "-" ? qsTr("Empty")
+                            : (tile.piece === tile.piece.toUpperCase() ? qsTr("White ") : qsTr("Black "))
+                              + ({k: qsTr("king"), q: qsTr("queen"), r: qsTr("rook"), b: qsTr("bishop"), n: qsTr("knight"), p: qsTr("pawn")})[tile.piece.toLowerCase()]
                         onClicked: board.squareClicked(tile.boardIndex)
                         background: Rectangle {
                             color: parent.hovered ? "#22fff7e5" : "transparent"

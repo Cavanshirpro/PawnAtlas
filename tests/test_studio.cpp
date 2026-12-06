@@ -64,7 +64,7 @@ done
         studio.startMatch(true, -1, 1425, 1780);
         QTRY_VERIFY(!studio.scenarioPlaying());
         QCOMPARE(studio.history(), QStringList({"f3", "e5", "g4", "Qh4#"}));
-        QVERIFY(studio.scenarioResult().contains("Siyah kazandı"));
+        QVERIFY(studio.scenarioResult().contains("Black wins"));
 
         studio.seekMove(0);
         QCOMPARE(studio.cells(), Position().cells());
@@ -147,7 +147,7 @@ done
         QTRY_VERIFY(!studio.busy());
         QVERIFY(!studio.variations().isEmpty());
         QVERIFY(studio.otherVariations().isEmpty());
-        QVERIFY(studio.otherAnalysisNote().contains("şah", Qt::CaseInsensitive));
+        QVERIFY(studio.otherAnalysisNote().contains("in check", Qt::CaseInsensitive));
 
         const QString additional = directory.filePath("second-uci");
         QVERIFY(QFile::copy(engine, additional));

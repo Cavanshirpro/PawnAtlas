@@ -48,6 +48,7 @@ private slots:
         QSettings settings(directory.filePath("settings.ini"), QSettings::IniFormat);
         Studio studio(settings, enginePath);
         QQmlApplicationEngine qml;
+        connect(&studio, &Studio::languageChanged, &qml, &QQmlApplicationEngine::retranslate);
         qml.setInitialProperties({{"studio", QVariant::fromValue(&studio)}});
         qml.load(QUrl::fromLocalFile(QDir(source).filePath("qml/Main.qml")));
         QCOMPARE(qml.rootObjects().size(), 1);
@@ -55,6 +56,14 @@ private slots:
         QVERIFY(window);
         QVERIFY(QTest::qWaitForWindowExposed(window));
         QTRY_VERIFY(!studio.busy());
+        auto *gameTab = findItem(window->contentItem(), "gameTab");
+        QVERIFY(gameTab);
+        QCOMPARE(gameTab->property("text").toString(), QString("Play"));
+        studio.setLanguage("tr");
+        QCOMPARE(studio.status(), QString("Beyazın sırası"));
+        QTRY_COMPARE(gameTab->property("text").toString(), QString("Oyun"));
+        studio.setLanguage("en");
+        QTRY_COMPARE(gameTab->property("text").toString(), QString("Play"));
         auto *fullStrength = findItem(window->contentItem(), "fullStrength");
         QVERIFY(fullStrength);
         QVERIFY(!fullStrength->property("checked").toBool());
