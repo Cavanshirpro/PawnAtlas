@@ -1,0 +1,5 @@
+[
+  "{name}-{tag}-source.zip",
+  "{name}-{tag}-ubuntu-24.04-amd64.deb",
+  "{name}-{tag}-ubuntu-24.04-arm64.deb"
+]

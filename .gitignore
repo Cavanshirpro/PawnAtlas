@@ -10,7 +10,7 @@
 *.dll
 *.dylib
 
-# Qt-es
+# Qt
 object_script.*.Release
 object_script.*.Debug
 *_plugin_import.cpp
@@ -54,3 +54,11 @@ compile_commands.json
 *creator.user*
 
 *_qmlcache.qrc
+
+# Local builds, engines, and release output
+/build*/
+/engines/
+/.qtcreator/
+/dist/
+/candidate/
+__pycache__/

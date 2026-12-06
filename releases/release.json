@@ -1,0 +1,10 @@
+{
+  "name": "pawnatlas",
+  "version": "1.0.0",
+  "tag": "v1.0.0",
+  "title": "PawnAtlas 1.0.0",
+  "branch": "main",
+  "notes": "notes/v1.0.0.md",
+  "prerelease": false,
+  "publishers": ["Cavanshirpro"]
+}
