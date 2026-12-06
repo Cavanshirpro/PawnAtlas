@@ -1,0 +1,353 @@
+#include "studio.h"
+
+#include <QFileInfo>
+#include <utility>
+
+namespace {
+QString coordinate(int index)
+{
+    return QString("%1%2").arg(QChar('a' + index % 8)).arg(8 - index / 8);
+}
+}
+
+Studio::Studio(QSettings &settings, const QString &stockfish, QObject *parent)
+    : QObject(parent), settings(settings)
+{
+    connect(&engine, &Uci::completed, this, &Studio::onResult);
+    connect(&engine, &Uci::failed, this, [this](const QString &message) {
+        job = Job::Idle;
+        setMessage(message);
+        emit engineChanged();
+    });
+
+    const QString stockfishPath = QFileInfo(stockfish).canonicalFilePath();
+    engineList = settings.value("engines").toList();
+    bool found = false;
+    for (int i = 0; i < engineList.size(); ++i)
+        found |= enginePath(i) == stockfishPath;
+    if (!stockfishPath.isEmpty() && !found && !settings.contains("engines"))
+        engineList.append(QVariantMap{{"name", "Stockfish"}, {"path", stockfishPath}});
+
+    const QString preferred = settings.value("activeEngine").toString();
+    for (int i = 0; i < engineList.size(); ++i) {
+        if (enginePath(i) == preferred) {
+            selectEngine(i);
+            return;
+        }
+    }
+    if (!engineList.isEmpty())
+        selectEngine(0);
+}
+
+QStringList Studio::targets() const
+{
+    return selectedSquare.isEmpty() ? QStringList() : position.targets(selectedSquare);
+}
+
+QString Studio::activity() const
+{
+    switch (job) {
+    case Job::Probe: return "Motor bağlanıyor";
+    case Job::Reply: return "Motor düşünüyor";
+    case Job::Analysis: return "Konum analiz ediliyor";
+    default: return {};
+    }
+}
+
+void Studio::setElo(int elo)
+{
+    if (active < 0 || minimum == 0)
+        return;
+    strength = elo == 0 ? 0 : qBound(minimum, elo, maximum);
+    auto item = engineList.at(active).toMap();
+    item["elo"] = strength;
+    engineList[active] = item;
+    saveEngines();
+    emit engineChanged();
+}
+
+void Studio::setMessage(const QString &message)
+{
+    notice = message;
+    emit messageChanged();
+}
+
+void Studio::resetInteraction()
+{
+    selectedSquare.clear();
+    pendingMove.clear();
+    promotionOptions.clear();
+    setMessage({});
+}
+
+void Studio::clearAnalysis()
+{
+    cards.clear();
+    emit analysisChanged();
+}
+
+void Studio::cancelSearch()
+{
+    if (job != Job::Reply && job != Job::Analysis)
+        return;
+    engine.cancel();
+    job = Job::Idle;
+    emit engineChanged();
+}
+
+void Studio::newGame(bool white)
+{
+    cancelSearch();
+    position = Position();
+    mode = Mode::Game;
+    playerWhite = white;
+    resetInteraction();
+    clearAnalysis();
+    emit boardChanged();
+    if (!white && job != Job::Probe)
+        requestReply();
+}
+
+void Studio::startStudy()
+{
+    if (mode == Mode::Study)
+        return;
+    cancelSearch();
+    mode = Mode::Study;
+    resetInteraction();
+    clearAnalysis();
+    emit boardChanged();
+}
+
+void Studio::beginEdit()
+{
+    if (editing())
+        return;
+    startStudy();
+    draft = position.cells();
+    mode = Mode::Edit;
+    resetInteraction();
+    emit boardChanged();
+}
+
+void Studio::clearDraft(bool startPosition)
+{
+    if (!editing())
+        return;
+    draft = startPosition ? Position().cells() : QString(64, '-');
+    setMessage({});
+    emit boardChanged();
+}
+
+bool Studio::applyDraft(bool white, const QString &castling, const QString &enPassant)
+{
+    if (!editing())
+        return false;
+    QString error;
+    if (!position.setup(draft, white, castling, enPassant, error)) {
+        setMessage(error);
+        return false;
+    }
+    startStudy();
+    return true;
+}
+
+void Studio::cancelEdit()
+{
+    if (editing())
+        startStudy();
+}
+
+void Studio::clickSquare(int index, const QString &piece)
+{
+    if (index < 0 || index >= 64)
+        return;
+    if (editing()) {
+        if (piece.size() == 1 && QString("PNBRQKpnbrqk-").contains(piece)) {
+            draft[index] = piece.at(0);
+            setMessage({});
+            emit boardChanged();
+        }
+        return;
+    }
+    if (finished() || !pendingMove.isEmpty() || (playing() && whiteToMove() != playerWhite))
+        return;
+
+    const auto square = coordinate(index);
+    if (targets().contains(square)) {
+        const auto options = position.promotions(selectedSquare, square);
+        if (options.isEmpty()) {
+            playMove(selectedSquare + square);
+        } else {
+            pendingMove = selectedSquare + square;
+            promotionOptions = options;
+            emit boardChanged();
+        }
+        return;
+    }
+
+    const auto cell = position.cells().at(index);
+    const bool ownPiece = cell.isLetter() && (cell.isUpper() == whiteToMove());
+    selectedSquare = ownPiece && selectedSquare != square ? square : QString();
+    emit boardChanged();
+}
+
+void Studio::promote(const QString &piece)
+{
+    if (promotionOptions.contains(piece))
+        playMove(pendingMove + piece);
+}
+
+void Studio::playCandidate(const QString &move)
+{
+    if (mode == Mode::Study)
+        playMove(move);
+}
+
+void Studio::playMove(const QString &move)
+{
+    if (!position.play(move))
+        return;
+    cancelSearch();
+    resetInteraction();
+    clearAnalysis();
+    emit boardChanged();
+    if (playing() && whiteToMove() != playerWhite && !finished() && job != Job::Probe)
+        requestReply();
+}
+
+void Studio::requestReply()
+{
+    if (!playing() || whiteToMove() == playerWhite || finished() || busy())
+        return;
+    if (active < 0) {
+        setMessage("Bir UCI motoru seçin.");
+        return;
+    }
+    setMessage({});
+    job = Job::Reply;
+    engine.start(enginePath(active), position.command(), strength);
+    emit engineChanged();
+}
+
+void Studio::analyze(int milliseconds)
+{
+    if (mode != Mode::Study || finished() || busy())
+        return;
+    if (active < 0) {
+        setMessage("Bir UCI motoru seçin.");
+        return;
+    }
+    setMessage({});
+    clearAnalysis();
+    job = Job::Analysis;
+    engine.start(enginePath(active), position.command(), 0, 3, qBound(300, milliseconds, 15000));
+    emit engineChanged();
+}
+
+void Studio::stopAnalysis()
+{
+    if (job == Job::Analysis)
+        cancelSearch();
+}
+
+QString Studio::enginePath(int index) const
+{
+    return engineList.value(index).toMap().value("path").toString();
+}
+
+void Studio::addEngine(const QUrl &file)
+{
+    if (busy())
+        return;
+    const QFileInfo info(file.toLocalFile());
+    if (!info.isFile() || !info.isExecutable()) {
+        setMessage("Çalıştırılabilir bir UCI motor dosyası seçin.");
+        return;
+    }
+    const QString path = info.canonicalFilePath();
+    for (int i = 0; i < engineList.size(); ++i) {
+        if (enginePath(i) == path) {
+            selectEngine(i);
+            return;
+        }
+    }
+    probe(path, -1);
+}
+
+void Studio::selectEngine(int index)
+{
+    if (busy() || index < 0 || index >= engineList.size())
+        return;
+    probe(enginePath(index), index);
+}
+
+void Studio::probe(const QString &path, int index)
+{
+    setMessage({});
+    job = Job::Probe;
+    probePath = path;
+    probeIndex = index;
+    engine.start(path);
+    emit engineChanged();
+}
+
+void Studio::removeEngine()
+{
+    if (busy() || active < 0)
+        return;
+    const int next = qMin(active, static_cast<int>(engineList.size()) - 2);
+    engineList.removeAt(active);
+    active = -1;
+    minimum = maximum = strength = 0;
+    saveEngines();
+    clearAnalysis();
+    emit engineChanged();
+    if (next >= 0)
+        selectEngine(next);
+}
+
+void Studio::saveEngines()
+{
+    settings.setValue("engines", engineList);
+    settings.setValue("activeEngine", enginePath(active));
+}
+
+void Studio::onResult(const QString &bestMove)
+{
+    const Job completed = std::exchange(job, Job::Idle);
+    if (completed == Job::Probe) {
+        auto item = engineList.value(probeIndex).toMap();
+        item["path"] = probePath;
+        item["name"] = engine.name().isEmpty() ? QFileInfo(probePath).fileName() : engine.name();
+        if (probeIndex < 0) {
+            active = static_cast<int>(engineList.size());
+            engineList.append(item);
+        } else {
+            active = probeIndex;
+            engineList[active] = item;
+        }
+        minimum = engine.eloMin();
+        maximum = engine.eloMax();
+        const int saved = item.value("elo", 1500).toInt();
+        strength = minimum > 0 && saved > 0 ? qBound(minimum, saved, maximum) : 0;
+        saveEngines();
+        clearAnalysis();
+        requestReply();
+    } else if (completed == Job::Reply) {
+        const auto oldHistorySize = position.history().size();
+        playMove(bestMove);
+        if (position.history().size() == oldHistorySize)
+            setMessage("Motor geçerli bir hamle göndermedi.");
+    } else if (completed == Job::Analysis) {
+        for (const auto &line : engine.lines()) {
+            const auto card = position.describe(line);
+            if (!card.value("move").toString().isEmpty())
+                cards << card;
+        }
+        if (cards.isEmpty())
+            setMessage("Motor bir devam yolu göndermedi. Daha uzun süreyle tekrar deneyin.");
+        emit analysisChanged();
+    }
+    emit engineChanged();
+}
