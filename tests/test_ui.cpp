@@ -84,7 +84,26 @@ private slots:
         click(window, "applyPosition");
         QTRY_VERIFY_WITH_TIMEOUT(!studio.editing(), 1000);
         click(window, "analyze");
-        QTRY_VERIFY_WITH_TIMEOUT(!studio.variations().isEmpty(), 7000);
+        QTRY_VERIFY_WITH_TIMEOUT(!studio.busy(), 9000);
+        QVERIFY(!studio.variations().isEmpty());
+        QVERIFY(!studio.otherVariations().isEmpty());
+        const auto white = studio.variations().first().toMap();
+        const auto black = studio.otherVariations().first().toMap();
+        const auto root = window->contentItem();
+        const QString whiteSource = "suggestion_from_" + white.value("from").toString() + "_0";
+        const QString blackSource = "suggestion_from_" + black.value("from").toString() + "_0";
+        const QString blackEstimate = "suggestion_win_" + black.value("to").toString() + "_0";
+
+        QTRY_VERIFY(findItem(root, whiteSource));
+        click(window, "blackAnalysis");
+        QTRY_VERIFY(!findItem(root, whiteSource));
+        QTRY_VERIFY(findItem(root, blackSource));
+        auto *estimate = findItem(root, blackEstimate);
+        QVERIFY(estimate && estimate->isVisible());
+        QCOMPARE(estimate->property("text").toString(), black.value("winLabel").toString());
+        QVERIFY(studio.whiteToMove());
+        click(window, "whiteAnalysis");
+        QTRY_VERIFY(findItem(root, whiteSource));
         QVERIFY(window->grabWindow().save(QDir(build).filePath("analysis-preview.png")));
         click(window, "editPosition");
         click(window, "piece_P");

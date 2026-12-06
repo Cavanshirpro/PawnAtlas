@@ -20,7 +20,9 @@ Betik, Linux x86-64 ve ARM64 için resmi Stockfish 19 arşivini indirir, SHA-256
 - **Oyun** sekmesinde taş rengini seç, **Yeni oyun** düğmesine bas. Taşa ve gideceği kareye tıkla. **Motor Elo** alanına elle değer girebilirsin. Aralığı motor bildirir. **Tam güç** seçeneği Elo sınırını kaldırır.
 - Başka bir motor eklemek için **Satranç motoru → Ekle** ile bilgisayarındaki çalıştırılabilir UCI dosyasını seç. Uygulama motoru doğrular ve dosya yolunu kaydeder. Açılır listeden motorlar arasında geçiş yapabilirsin.
 - **Analiz** sekmesi mevcut tahtayı açar. **Konumu kur** ile taşları yerleştir, hamle sırasını ve varsa rok haklarını seç. Geçerken alma hedefini `e3` gibi bir kare olarak girebilirsin. **Konumu kullan** dizilimi doğrular.
-- **Analiz et**, motor MultiPV destekliyorsa en fazla üç aday hamle bulur. Her kartta olası ilk yanıt, devam yolu ve iki taraf için o devam yolunda görülen planlar var. Puan beyaz açısından gösterilir. **Bu hamleyi dene** seçeneği, yeni konumu tahtada incelemene izin verir.
+- **İki rengi analiz et**, aynı taş dizilimini önce hamle sırası gelen renk için, ardından sıra diğer renkteymiş gibi arar. **Beyaz** ve **Siyah** sekmelerinden sonuçlara geç. Şah tehdit altındaysa sıra diğer renge verilemez; uygulama bu durumu sekmede bildirir.
+- Motor MultiPV destekliyorsa her renk için üçe kadar aday bulunur. Hamlenin başladığı ve bittiği karedeki renkli noktalar sağdaki adayla eşleşir. Varış karesinde motorun bildirdiği kazanma yüzdesi, aday seçildiğinde de olası rakip yanıtı, devam yolu ve iki tarafın planları görünür. **Bu hamleyi dene** gerçek hamle sırasındaki adaylar için kullanılabilir.
+- Kazanma yüzdesi, [Stockfish'in eşit güçlü motor oyunlarına dayanan WDL tahminidir](https://official-stockfish.github.io/docs/stockfish-wiki/Useful-data.html). WDL verisi göndermeyen motorlarda yüzde alanı boş kalır. Ayrıntılardaki konum skoru beyaz açısından gösterilir.
 - Analiz her zaman seçili motorun tam gücünü kullanır. Plan açıklamaları, motorun aradığı devam yolundan kurallarla çıkarılır ve en fazla 16 yarım hamleyi inceler.
 
 ## Testler ve bağımlılıklar

@@ -8,12 +8,21 @@ Item {
     required property string lastMove
     required property var targets
     property bool flipped: false
+    property var suggestions: []
+    property var suggestionColors: []
+    property int activeSuggestion: -1
     signal squareClicked(int index)
 
     readonly property int edge: 22
     readonly property int cellSize: Math.floor((Math.min(width, height) - edge * 2) / 8)
     readonly property int gridSize: cellSize * 8
     readonly property string files: flipped ? "hgfedcba" : "abcdefgh"
+
+    function markersAt(coordinate, endpoint) {
+        return suggestions.map((line, index) => ({
+            index: index, square: line[endpoint], winLabel: line.winLabel
+        })).filter(marker => marker.square === coordinate)
+    }
 
     Rectangle {
         anchors.centerIn: parent
@@ -65,6 +74,72 @@ Item {
                         color: tile.piece === "-" ? "#66414b39" : "transparent"
                         border.width: tile.piece === "-" ? 0 : 3
                         border.color: "#705040"
+                    }
+
+                    Row {
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.margins: 3
+                        spacing: 2
+
+                        Repeater {
+                            model: board.markersAt(tile.coordinate, "from")
+                            delegate: Rectangle {
+                                required property var modelData
+                                readonly property int index: modelData.index
+                                objectName: "suggestion_from_" + tile.coordinate + "_" + index
+                                width: index === board.activeSuggestion ? 11 : 9
+                                height: width
+                                radius: width / 2
+                                color: board.suggestionColors[index]
+                                border.color: "#19251e"
+                                border.width: 1
+                            }
+                        }
+                    }
+
+                    Column {
+                        anchors.bottom: parent.bottom
+                        anchors.right: parent.right
+                        anchors.margins: 2
+                        spacing: 1
+
+                        Repeater {
+                            model: board.markersAt(tile.coordinate, "to")
+                            delegate: Rectangle {
+                                required property var modelData
+                                readonly property int index: modelData.index
+                                objectName: "suggestion_to_" + tile.coordinate + "_" + index
+                                width: destinationDot.width + (estimate.visible ? estimate.implicitWidth + 3 : 0) + 6
+                                height: 15
+                                radius: 5
+                                color: "#19251e"
+                                border.color: index === board.activeSuggestion ? board.suggestionColors[index] : color
+                                border.width: 1
+
+                                Row {
+                                    anchors.centerIn: parent
+                                    spacing: 3
+                                    Rectangle {
+                                        id: destinationDot
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 6
+                                        height: width
+                                        radius: width / 2
+                                        color: board.suggestionColors[index]
+                                    }
+                                    Text {
+                                        id: estimate
+                                        objectName: "suggestion_win_" + tile.coordinate + "_" + index
+                                        visible: modelData.winLabel !== ""
+                                        text: modelData.winLabel
+                                        color: "#fff7e8"
+                                        font.pixelSize: 11
+                                        font.weight: Font.Bold
+                                    }
+                                }
+                            }
+                        }
                     }
 
                     AbstractButton {

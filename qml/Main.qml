@@ -193,6 +193,9 @@ ApplicationWindow {
                 selected: window.studio.selected
                 lastMove: window.studio.lastMove
                 targets: window.studio.targets
+                suggestions: analysis.visible ? analysis.variations : []
+                suggestionColors: analysis.suggestionColors
+                activeSuggestion: analysis.selectedIndex
                 flipped: window.flipped
                 onSquareClicked: function(index) { window.studio.clickSquare(index, window.brush) }
             }
@@ -306,7 +309,7 @@ ApplicationWindow {
                         }
                         Label {
                             Layout.fillWidth: true
-                            visible: window.studio.engineIndex >= 0
+                            visible: !analysis.visible && window.studio.engineIndex >= 0
                             ToolTip.visible: pathHover.hovered
                             ToolTip.text: text
                             HoverHandler { id: pathHover }
@@ -484,116 +487,12 @@ ApplicationWindow {
                     }
                 }
 
-                ColumnLayout {
+                AnalysisPanel {
+                    id: analysis
                     visible: !window.studio.playing && !window.studio.editing
                     Layout.fillWidth: true
-                    spacing: 8
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Label { text: "Konum analizi"; font.family: "DejaVu Serif"; font.pixelSize: 25; Layout.fillWidth: true }
-                        Button { objectName: "editPosition"; text: "Konumu kur"; onClicked: window.editPosition() }
-                    }
-                    RowLayout {
-                        ComboBox {
-                            id: searchTime
-                            Accessible.name: "Analiz süresi"
-                            model: ["1 saniye", "3 saniye", "8 saniye"]
-                            currentIndex: 1
-                        }
-                        AtlasButton {
-                            objectName: "analyze"
-                            Layout.fillWidth: true
-                            text: window.studio.activity === "Konum analiz ediliyor" ? "Durdur" : "Analiz et"
-                            highlighted: true
-                            enabled: text === "Durdur" || (!window.studio.busy && !window.studio.finished)
-                            onClicked: {
-                                if (window.studio.busy)
-                                    window.studio.stopAnalysis()
-                                else
-                                    window.studio.analyze([1000, 3000, 8000][searchTime.currentIndex])
-                            }
-                        }
-                    }
-                    Label {
-                        Layout.fillWidth: true
-                        text: window.studio.variations.length
-                              ? "Skor beyaz açısından. Devam yolları motorun öngörüsü."
-                              : "Motor, sırası gelen taraf için en iyi hamleleri ve olası yanıtları arar."
-                        color: window.muted
-                        wrapMode: Text.WordWrap
-                    }
-                    Repeater {
-                        model: window.studio.variations
-                        delegate: Rectangle {
-                            id: variation
-                            required property var modelData
-                            required property int index
-                            Layout.fillWidth: true
-                            implicitHeight: linePanel.implicitHeight + 26
-                            color: window.surface
-                            radius: 9
-                            border.color: index === 0 ? "#a58046" : window.borderColor
-
-                            ColumnLayout {
-                                id: linePanel
-                                anchors.fill: parent
-                                anchors.margins: 13
-                                spacing: 7
-
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    Label {
-                                        text: variation.modelData.move
-                                        font.family: "DejaVu Serif"
-                                        font.pixelSize: 24
-                                        font.weight: Font.DemiBold
-                                        Layout.fillWidth: true
-                                    }
-                                    Label { color: window.gold; text: variation.modelData.score; font.pixelSize: 17 }
-                                }
-                                Label {
-                                    text: variation.modelData.reply ? "Olası yanıt  " + variation.modelData.reply : "Derinlik  " + variation.modelData.depth
-                                    color: window.muted
-                                }
-                                Label {
-                                    Layout.fillWidth: true
-                                    text: variation.modelData.line
-                                    font.family: "monospace"
-                                    color: window.gold
-                                    wrapMode: Text.WordWrap
-                                }
-                                Label {
-                                    Layout.fillWidth: true
-                                    text: (window.studio.whiteToMove ? "Beyazın planı" : "Siyahın planı")
-                                    font.weight: Font.DemiBold
-                                }
-                                Label {
-                                    Layout.fillWidth: true
-                                    text: variation.modelData.plan
-                                    wrapMode: Text.WordWrap
-                                }
-                                Label {
-                                    visible: variation.modelData.replyPlan.length > 0
-                                    Layout.fillWidth: true
-                                    text: (window.studio.whiteToMove ? "Siyahın planı" : "Beyazın planı")
-                                    font.weight: Font.DemiBold
-                                }
-                                Label {
-                                    visible: variation.modelData.replyPlan.length > 0
-                                    Layout.fillWidth: true
-                                    text: variation.modelData.replyPlan
-                                    wrapMode: Text.WordWrap
-                                }
-                                Button {
-                                    text: "Bu hamleyi dene"
-                                    flat: true
-                                    enabled: !window.studio.busy
-                                    onClicked: window.studio.playCandidate(variation.modelData.uci)
-                                }
-                            }
-                        }
-                    }
+                    studio: window.studio
+                    onEditRequested: window.editPosition()
                 }
             }
         }

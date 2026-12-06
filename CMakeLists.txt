@@ -42,7 +42,7 @@ endif()
 qt_add_executable(piyon-atlas src/main.cpp)
 qt_add_qml_module(piyon-atlas
     URI PiyonAtlas
-    QML_FILES qml/Main.qml qml/ChessBoard.qml qml/PieceGlyph.qml qml/AtlasButton.qml
+    QML_FILES qml/Main.qml qml/ChessBoard.qml qml/PieceGlyph.qml qml/AtlasButton.qml qml/AnalysisPanel.qml
 )
 target_link_libraries(piyon-atlas PRIVATE studio Qt6::Quick Qt6::QuickControls2)
 target_compile_definitions(piyon-atlas PRIVATE PIYON_ATLAS_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
