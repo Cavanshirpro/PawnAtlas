@@ -257,6 +257,22 @@ bool Position::play(const QString &notation)
     return true;
 }
 
+Position Position::through(int moves) const
+{
+    Position result;
+    result.initialFen = initialFen;
+    result.board.setFen(initialFen.toStdString());
+    for (const auto &move : uciHistory.mid(0, qBound(0, moves, moveCount())))
+        result.play(move);
+    return result;
+}
+
+int Position::firstPly() const
+{
+    const int fullMove = initialFen.section(' ', 5, 5).toInt();
+    return 2 * (fullMove - 1) + (initialFen.section(' ', 1, 1) == "b" ? 1 : 0);
+}
+
 QString Position::command() const
 {
     const QString base = "position fen " + initialFen;

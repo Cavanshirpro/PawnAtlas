@@ -36,6 +36,7 @@ ColumnLayout {
         Button {
             objectName: "editPosition"
             text: "Konumu kur"
+            enabled: !panel.studio.reviewing
             onClicked: panel.editRequested()
         }
     }
@@ -56,7 +57,7 @@ ColumnLayout {
             Layout.fillWidth: true
             text: panel.studio.analyzing ? "Durdur" : "İki rengi analiz et"
             highlighted: true
-            enabled: panel.studio.analyzing || (!panel.studio.busy && !panel.studio.finished)
+            enabled: panel.studio.analyzing || (!panel.studio.busy && !panel.studio.finished && !panel.studio.reviewing)
             onClicked: {
                 if (panel.studio.analyzing) {
                     panel.studio.stopAnalysis()
@@ -212,7 +213,7 @@ ColumnLayout {
             Button {
                 flat: true
                 visible: panel.actualTurn
-                enabled: panel.selectedLine !== null
+                enabled: panel.selectedLine !== null && !panel.studio.reviewing
                 text: "Bu hamleyi dene"
                 onClicked: panel.studio.playCandidate(panel.selectedLine.uci)
             }

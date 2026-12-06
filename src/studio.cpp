@@ -111,10 +111,27 @@ void Studio::cancelSearch()
     emit engineChanged();
 }
 
+void Studio::seekMove(int moves)
+{
+    if (editing() || !pendingMove.isEmpty())
+        return;
+    const int index = qBound(0, moves, timeline().moveCount());
+    if (index == moveIndex())
+        return;
+
+    if (index == timeline().moveCount())
+        viewed.reset();
+    else
+        viewed = timeline().through(index);
+    selectedSquare.clear();
+    emit boardChanged();
+}
+
 void Studio::newGame(bool white)
 {
     cancelSearch();
     position = Position();
+    viewed.reset();
     mode = Mode::Game;
     playerWhite = white;
     resetInteraction();
@@ -130,6 +147,7 @@ void Studio::startStudy()
         return;
     cancelSearch();
     mode = Mode::Study;
+    viewed.reset();
     resetInteraction();
     clearAnalysis();
     emit boardChanged();
@@ -137,7 +155,7 @@ void Studio::startStudy()
 
 void Studio::beginEdit()
 {
-    if (editing())
+    if (editing() || reviewing())
         return;
     cancelSearch();
     clearAnalysis();
@@ -187,7 +205,7 @@ void Studio::clickSquare(int index, const QString &piece)
         }
         return;
     }
-    if (finished() || !pendingMove.isEmpty() || (playing() && whiteToMove() != playerWhite))
+    if (reviewing() || finished() || !pendingMove.isEmpty() || (playing() && whiteToMove() != playerWhite))
         return;
 
     const auto square = coordinate(index);
@@ -217,7 +235,7 @@ void Studio::promote(const QString &piece)
 
 void Studio::playCandidate(const QString &move)
 {
-    if (mode == Mode::Study)
+    if (mode == Mode::Study && !reviewing())
         playMove(move);
 }
 
@@ -249,7 +267,7 @@ void Studio::requestReply()
 
 void Studio::analyze(int milliseconds)
 {
-    if (mode != Mode::Study || finished() || busy())
+    if (mode != Mode::Study || reviewing() || finished() || busy())
         return;
     if (active < 0) {
         setMessage("Bir UCI motoru seçin.");

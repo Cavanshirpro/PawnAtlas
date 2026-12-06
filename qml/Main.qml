@@ -169,14 +169,14 @@ ApplicationWindow {
                     width: 12
                     height: 12
                     radius: 6
-                    color: window.studio.whiteToMove ? "#fff0d8" : "#131713"
+                    color: window.studio.shownWhiteToMove ? "#fff0d8" : "#131713"
                     border.color: "#bac3b5"
                 }
                 Label {
                     Layout.fillWidth: true
                     font.pixelSize: 18
                     font.weight: Font.DemiBold
-                    text: window.studio.status
+                    text: (window.studio.reviewing ? "Geçmiş · " : "") + window.studio.status
                     elide: Text.ElideRight
                 }
                 Button {
@@ -193,7 +193,7 @@ ApplicationWindow {
                 selected: window.studio.selected
                 lastMove: window.studio.lastMove
                 targets: window.studio.targets
-                suggestions: analysis.visible ? analysis.variations : []
+                suggestions: analysis.visible && !window.studio.reviewing ? analysis.variations : []
                 suggestionColors: analysis.suggestionColors
                 activeSuggestion: analysis.selectedIndex
                 flipped: window.flipped
@@ -213,42 +213,66 @@ ApplicationWindow {
                     anchors.leftMargin: 13
                     anchors.rightMargin: 13
                     spacing: 13
-                    Label { text: "Hamleler"; color: window.muted; font.weight: Font.DemiBold }
-                    Flickable {
-                        id: moveStrip
+                    AtlasButton {
+                        objectName: "previousMove"
+                        text: "‹"
+                        Accessible.name: "Önceki hamle"
+                        Layout.preferredWidth: 38
+                        enabled: window.studio.moveIndex > 0
+                        onClicked: window.studio.seekMove(window.studio.moveIndex - 1)
+                        ToolTip.visible: hovered
+                        ToolTip.text: Accessible.name
+                    }
+                    Item {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        contentWidth: moveRow.implicitWidth
-                        contentHeight: height
-                        clip: true
-                        boundsBehavior: Flickable.StopAtBounds
-                        onContentWidthChanged: contentX = Math.max(0, contentWidth - width)
-                        onWidthChanged: contentX = Math.max(0, contentWidth - width)
-                        ScrollBar.horizontal: ScrollBar { }
-                        Row {
-                            id: moveRow
-                            height: moveStrip.height
-                            spacing: 10
-                            Repeater {
-                                model: window.studio.history
-                                delegate: Label {
-                                    required property string modelData
-                                    required property int index
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    readonly property bool firstWhite: window.studio.whiteToMove === (window.studio.history.length % 2 === 0)
-                                    readonly property int ply: index + (firstWhite ? 0 : 1)
-                                    text: (ply % 2 === 0 ? (Math.floor(ply / 2) + 1) + ". "
-                                                         : index === 0 ? "1… " : "") + modelData
-                                    font.family: "monospace"
-                                }
-                            }
-                            Label {
+
+                        ListView {
+                            id: moveStrip
+                            anchors.fill: parent
+                            model: window.studio.history
+                            currentIndex: window.studio.moveIndex - 1
+                            orientation: ListView.Horizontal
+                            clip: true
+                            spacing: 5
+                            boundsBehavior: Flickable.StopAtBounds
+                            highlightRangeMode: ListView.ApplyRange
+                            preferredHighlightBegin: 0
+                            preferredHighlightEnd: width
+                            ScrollBar.horizontal: ScrollBar { }
+
+                            delegate: AtlasButton {
+                                required property string modelData
+                                required property int index
+                                readonly property int ply: window.studio.firstPly + index
                                 anchors.verticalCenter: parent.verticalCenter
-                                visible: window.studio.history.length === 0
-                                text: "Henüz hamle yok"
-                                color: window.muted
+                                text: (ply % 2 === 0 ? (Math.floor(ply / 2) + 1) + ". "
+                                      : index === 0 ? (Math.floor(ply / 2) + 1) + "… " : "") + modelData
+                                highlighted: ListView.isCurrentItem
+                                onClicked: window.studio.seekMove(index + 1)
                             }
                         }
+                        Label {
+                            anchors.centerIn: parent
+                            visible: window.studio.history.length === 0
+                            text: "Henüz hamle yok"
+                            color: window.muted
+                        }
+                    }
+                    AtlasButton {
+                        objectName: "nextMove"
+                        text: "›"
+                        Accessible.name: "Sonraki hamle"
+                        Layout.preferredWidth: 38
+                        enabled: window.studio.moveIndex < window.studio.history.length
+                        onClicked: window.studio.seekMove(window.studio.moveIndex + 1)
+                        ToolTip.visible: hovered
+                        ToolTip.text: Accessible.name
+                    }
+                    Button {
+                        text: "Sona"
+                        visible: window.studio.reviewing
+                        onClicked: window.studio.seekMove(window.studio.history.length)
                     }
                 }
             }

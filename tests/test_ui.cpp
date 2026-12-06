@@ -68,6 +68,17 @@ private slots:
         QCOMPARE(studio.selected(), QString("e2"));
         click(window, "square_e4");
         QTRY_COMPARE(studio.history().size(), 2);
+        const QString liveBoard = studio.cells();
+        click(window, "previousMove");
+        QTRY_COMPARE(studio.moveIndex(), 1);
+        QVERIFY(studio.cells() != liveBoard);
+        QVERIFY(!studio.shownWhiteToMove());
+        click(window, "previousMove");
+        QTRY_COMPARE(studio.moveIndex(), 0);
+        QCOMPARE(studio.cells(), Position().cells());
+        click(window, "nextMove");
+        click(window, "nextMove");
+        QTRY_COMPARE(studio.cells(), liveBoard);
         click(window, "studyTab");
         QTRY_VERIFY(!studio.playing());
         click(window, "editPosition");

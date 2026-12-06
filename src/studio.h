@@ -19,6 +19,10 @@ class Studio : public QObject {
     Q_PROPERTY(QString lastMove READ lastMove NOTIFY boardChanged)
     Q_PROPERTY(QStringList targets READ targets NOTIFY boardChanged)
     Q_PROPERTY(QStringList history READ history NOTIFY boardChanged)
+    Q_PROPERTY(int moveIndex READ moveIndex NOTIFY boardChanged)
+    Q_PROPERTY(int firstPly READ firstPly NOTIFY boardChanged)
+    Q_PROPERTY(bool shownWhiteToMove READ shownWhiteToMove NOTIFY boardChanged)
+    Q_PROPERTY(bool reviewing READ reviewing NOTIFY boardChanged)
     Q_PROPERTY(QStringList promotionChoices READ promotionChoices NOTIFY boardChanged)
     Q_PROPERTY(QVariantList variations READ variations NOTIFY analysisChanged)
     Q_PROPERTY(QVariantList otherVariations READ otherVariations NOTIFY analysisChanged)
@@ -36,18 +40,22 @@ class Studio : public QObject {
 public:
     Studio(QSettings &settings, const QString &stockfish, QObject *parent = nullptr);
 
-    QString cells() const { return editing() ? draft : position.cells(); }
+    QString cells() const { return editing() ? draft : shown().cells(); }
     QString fen() const { return position.fen(); }
     bool whiteToMove() const { return position.whiteToMove(); }
     bool playing() const { return mode == Mode::Game; }
     bool editing() const { return mode == Mode::Edit; }
     bool humanWhite() const { return playerWhite; }
     bool finished() const { return position.finished(); }
-    QString status() const { return editing() ? "Konum düzenleniyor" : position.status(); }
+    QString status() const { return editing() ? "Konum düzenleniyor" : shown().status(); }
     QString selected() const { return selectedSquare; }
-    QString lastMove() const { return editing() ? QString() : position.lastMove(); }
+    QString lastMove() const { return editing() ? QString() : shown().lastMove(); }
     QStringList targets() const;
-    QStringList history() const { return position.history(); }
+    QStringList history() const { return timeline().history(); }
+    int moveIndex() const { return shown().moveCount(); }
+    int firstPly() const { return timeline().firstPly(); }
+    bool shownWhiteToMove() const { return shown().whiteToMove(); }
+    bool reviewing() const { return viewed.has_value(); }
     QStringList promotionChoices() const { return promotionOptions; }
     QVariantList variations() const { return cards; }
     QVariantList otherVariations() const { return otherCards; }
@@ -64,6 +72,7 @@ public:
 
     void setElo(int elo);
 
+    Q_INVOKABLE void seekMove(int moves);
     Q_INVOKABLE void newGame(bool white);
     Q_INVOKABLE void startStudy();
     Q_INVOKABLE void beginEdit();
@@ -101,8 +110,12 @@ private:
     void onResult(const QString &bestMove);
     void collectAnalysis();
 
+    const Position &timeline() const { return position; }
+    const Position &shown() const { return viewed ? *viewed : timeline(); }
+
     QSettings &settings;
     Position position;
+    std::optional<Position> viewed;
     Mode mode = Mode::Game;
     bool playerWhite = true;
     QString draft;

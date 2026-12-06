@@ -21,6 +21,9 @@ public:
     bool finished() const { return board.isGameOver().first != chess::GameResultReason::NONE; }
     QStringList targets(const QString &from) const;
     QStringList promotions(const QString &from, const QString &to) const;
+    Position through(int moves) const;
+    int firstPly() const;
+    int moveCount() const { return static_cast<int>(uciHistory.size()); }
     QStringList history() const { return sanHistory; }
     QString lastMove() const { return uciHistory.value(uciHistory.size() - 1); }
     QVariantMap describe(const EngineLine &line) const;
