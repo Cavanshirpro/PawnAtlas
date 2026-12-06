@@ -144,7 +144,9 @@ ApplicationWindow {
                 text: "Analiz"
                 highlighted: !window.studio.playing
                 onClicked: {
-                    if (!window.studio.editing)
+                    if (window.studio.scenarioOpen)
+                        window.studio.closeScenario()
+                    else if (!window.studio.editing)
                         window.studio.startStudy()
                 }
             }
@@ -217,6 +219,9 @@ ApplicationWindow {
                         objectName: "previousMove"
                         text: "‹"
                         Accessible.name: "Önceki hamle"
+                        leftPadding: 0
+                        rightPadding: 0
+                        font.pixelSize: 22
                         Layout.preferredWidth: 38
                         enabled: window.studio.moveIndex > 0
                         onClicked: window.studio.seekMove(window.studio.moveIndex - 1)
@@ -263,6 +268,9 @@ ApplicationWindow {
                         objectName: "nextMove"
                         text: "›"
                         Accessible.name: "Sonraki hamle"
+                        leftPadding: 0
+                        rightPadding: 0
+                        font.pixelSize: 22
                         Layout.preferredWidth: 38
                         enabled: window.studio.moveIndex < window.studio.history.length
                         onClicked: window.studio.seekMove(window.studio.moveIndex + 1)
@@ -271,7 +279,7 @@ ApplicationWindow {
                     }
                     Button {
                         text: "Sona"
-                        visible: window.studio.reviewing
+                        enabled: window.studio.reviewing
                         onClicked: window.studio.seekMove(window.studio.history.length)
                     }
                 }
@@ -313,19 +321,19 @@ ApplicationWindow {
                                 model: window.studio.engines
                                 currentIndex: window.studio.engineIndex
                                 displayText: currentIndex < 0 ? "Motor seçin" : currentText
-                                enabled: count > 0 && !window.studio.busy
+                                enabled: count > 0 && !window.studio.busy && !window.studio.scenarioOpen
                                 onActivated: index => window.studio.selectEngine(index)
                             }
                             AtlasButton {
                                 objectName: "addEngine"
                                 text: "Ekle"
-                                enabled: !window.studio.busy
+                                enabled: !window.studio.busy && !window.studio.scenarioOpen
                                 onClicked: engineFile.open()
                             }
                             ToolButton {
                                 text: "×"
                                 Accessible.name: "Seçili motoru listeden kaldır"
-                                enabled: engineSelector.currentIndex >= 0 && !window.studio.busy
+                                enabled: engineSelector.currentIndex >= 0 && !window.studio.busy && !window.studio.scenarioOpen
                                 onClicked: window.studio.removeEngine()
                                 ToolTip.visible: hovered
                                 ToolTip.text: Accessible.name

@@ -27,8 +27,11 @@ Studio::Studio(QSettings &settings, const QString &stockfish, QObject *parent)
         } else {
             setMessage(message);
         }
+        const bool wasMatch = job == Job::Match;
         job = Job::Idle;
         emit engineChanged();
+        if (wasMatch)
+            emit playbackChanged();
     });
 
     replayTimer.setInterval(600);
@@ -67,6 +70,7 @@ QString Studio::activity() const
     switch (job) {
     case Job::Probe: return "Motor bağlanıyor";
     case Job::Reply: return "Motor düşünüyor";
+    case Job::Match: return scenario->whiteToMove() ? "Beyaz düşünüyor" : "Siyah düşünüyor";
     case Job::Analysis:
         return (position.whiteToMove() != searchingOther ? "Beyaz" : "Siyah") + QString(" analiz ediliyor");
     default: return {};
@@ -111,11 +115,14 @@ void Studio::clearAnalysis()
 
 void Studio::cancelSearch()
 {
-    if (job != Job::Reply && job != Job::Analysis)
+    if (job != Job::Reply && job != Job::Analysis && job != Job::Match)
         return;
+    const bool wasMatch = job == Job::Match;
     engine.cancel();
     job = Job::Idle;
     emit engineChanged();
+    if (wasMatch)
+        emit playbackChanged();
 }
 
 void Studio::seekMove(int moves)
@@ -176,9 +183,66 @@ void Studio::watchVariation(bool white, int index)
     resumeScenario();
 }
 
+QString Studio::scenarioResult() const
+{
+    return matchScenario() && scenario->finished() ? scenario->status() : QString();
+}
+
+int Studio::scenarioWhiteElo() const
+{
+    return qBound(minimum, settings.value("scenario/whiteElo", 1500).toInt(), maximum);
+}
+
+int Studio::scenarioBlackElo() const
+{
+    return qBound(minimum, settings.value("scenario/blackElo", 1900).toInt(), maximum);
+}
+
+void Studio::startMatch(bool white, int index, int whiteElo, int blackElo)
+{
+    if (mode != Mode::Study || reviewing() || scenarioOpen() || busy() ||
+        finished() || active < 0 || minimum == 0)
+        return;
+
+    const auto *root = index < 0 ? &position : analysisRoot(white);
+    if (!root)
+        return;
+    auto match = root->snapshot();
+    if (index >= 0 && !match.play(analysisCard(white, index).value("uci").toString()))
+        return;
+
+    settings.setValue("scenario/whiteElo", qBound(minimum, whiteElo, maximum));
+    settings.setValue("scenario/blackElo", qBound(minimum, blackElo, maximum));
+    resetInteraction();
+    engineMatch = true;
+    scenario = std::move(match);
+    emit boardChanged();
+    emit engineChanged();
+    resumeScenario();
+}
+
+void Studio::requestMatchMove()
+{
+    if (!matchScenario() || scenario->finished() || busy())
+        return;
+    job = Job::Match;
+    const int elo = scenario->whiteToMove() ? scenarioWhiteElo() : scenarioBlackElo();
+    engine.start(enginePath(active), scenario->command(), elo);
+    emit engineChanged();
+    emit playbackChanged();
+}
+
 void Studio::resumeScenario()
 {
     if (!scenario || scenarioPlaying())
+        return;
+    if (matchScenario() && !scenario->finished()) {
+        setMessage({});
+        showMove(scenario->moveCount());
+        requestMatchMove();
+        return;
+    }
+    if (scenario->moveCount() == 0)
         return;
     if (moveIndex() == scenario->moveCount())
         showMove(0);
@@ -188,10 +252,12 @@ void Studio::resumeScenario()
 
 void Studio::pauseScenario()
 {
-    if (!replayTimer.isActive())
-        return;
-    replayTimer.stop();
-    emit playbackChanged();
+    if (job == Job::Match)
+        cancelSearch();
+    if (replayTimer.isActive()) {
+        replayTimer.stop();
+        emit playbackChanged();
+    }
 }
 
 void Studio::closeScenario()
@@ -201,6 +267,7 @@ void Studio::closeScenario()
     pauseScenario();
     scenario.reset();
     viewed.reset();
+    engineMatch = false;
     setMessage({});
     emit boardChanged();
 }
@@ -379,7 +446,7 @@ QString Studio::enginePath(int index) const
 
 void Studio::addEngine(const QUrl &file)
 {
-    if (busy())
+    if (busy() || scenarioOpen())
         return;
     const QFileInfo info(file.toLocalFile());
     if (!info.isFile() || !info.isExecutable()) {
@@ -398,7 +465,7 @@ void Studio::addEngine(const QUrl &file)
 
 void Studio::selectEngine(int index)
 {
-    if (busy() || index < 0 || index >= engineList.size())
+    if (busy() || scenarioOpen() || index < 0 || index >= engineList.size())
         return;
     probe(enginePath(index), index);
 }
@@ -415,7 +482,7 @@ void Studio::probe(const QString &path, int index)
 
 void Studio::removeEngine()
 {
-    if (busy() || active < 0)
+    if (busy() || scenarioOpen() || active < 0)
         return;
     const int next = qMin(active, static_cast<int>(engineList.size()) - 2);
     engineList.removeAt(active);
@@ -462,6 +529,14 @@ void Studio::onResult(const QString &bestMove)
             setMessage("Motor geçerli bir hamle göndermedi.");
     } else if (completed == Job::Analysis) {
         collectAnalysis();
+    } else if (completed == Job::Match) {
+        if (scenario->play(bestMove)) {
+            emit boardChanged();
+            requestMatchMove();
+        } else {
+            setMessage("Motor senaryo için geçerli bir hamle göndermedi.");
+        }
+        emit playbackChanged();
     }
     emit engineChanged();
 }

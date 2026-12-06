@@ -25,6 +25,10 @@ class Studio : public QObject {
     Q_PROPERTY(bool reviewing READ reviewing NOTIFY boardChanged)
     Q_PROPERTY(bool scenarioOpen READ scenarioOpen NOTIFY boardChanged)
     Q_PROPERTY(bool scenarioPlaying READ scenarioPlaying NOTIFY playbackChanged)
+    Q_PROPERTY(bool matchScenario READ matchScenario NOTIFY boardChanged)
+    Q_PROPERTY(QString scenarioResult READ scenarioResult NOTIFY boardChanged)
+    Q_PROPERTY(int scenarioWhiteElo READ scenarioWhiteElo NOTIFY engineChanged)
+    Q_PROPERTY(int scenarioBlackElo READ scenarioBlackElo NOTIFY engineChanged)
     Q_PROPERTY(QStringList promotionChoices READ promotionChoices NOTIFY boardChanged)
     Q_PROPERTY(QVariantList variations READ variations NOTIFY analysisChanged)
     Q_PROPERTY(QVariantList otherVariations READ otherVariations NOTIFY analysisChanged)
@@ -59,7 +63,11 @@ public:
     bool shownWhiteToMove() const { return shown().whiteToMove(); }
     bool reviewing() const { return viewed.has_value(); }
     bool scenarioOpen() const { return scenario.has_value(); }
-    bool scenarioPlaying() const { return replayTimer.isActive(); }
+    bool scenarioPlaying() const { return replayTimer.isActive() || job == Job::Match; }
+    bool matchScenario() const { return scenarioOpen() && engineMatch; }
+    QString scenarioResult() const;
+    int scenarioWhiteElo() const;
+    int scenarioBlackElo() const;
     QStringList promotionChoices() const { return promotionOptions; }
     QVariantList variations() const { return cards; }
     QVariantList otherVariations() const { return otherCards; }
@@ -78,6 +86,7 @@ public:
 
     Q_INVOKABLE void seekMove(int moves);
     Q_INVOKABLE void watchVariation(bool white, int index);
+    Q_INVOKABLE void startMatch(bool white, int index, int whiteElo, int blackElo);
     Q_INVOKABLE void resumeScenario();
     Q_INVOKABLE void pauseScenario();
     Q_INVOKABLE void closeScenario();
@@ -106,7 +115,7 @@ signals:
 
 private:
     enum class Mode { Game, Study, Edit };
-    enum class Job { Idle, Probe, Reply, Analysis };
+    enum class Job { Idle, Probe, Reply, Analysis, Match };
 
     void setMessage(const QString &message);
     void resetInteraction();
@@ -118,6 +127,7 @@ private:
     void saveEngines();
     void onResult(const QString &bestMove);
     void collectAnalysis();
+    void requestMatchMove();
 
     void showMove(int moves);
     const Position *analysisRoot(bool white) const;
@@ -130,6 +140,7 @@ private:
     std::optional<Position> viewed;
     std::optional<Position> scenario;
     QTimer replayTimer;
+    bool engineMatch = false;
     Mode mode = Mode::Game;
     bool playerWhite = true;
     QString draft;

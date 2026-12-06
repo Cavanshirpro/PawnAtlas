@@ -23,7 +23,10 @@ Betik, Linux x86-64 ve ARM64 için resmi Stockfish 19 arşivini indirir, SHA-256
 - **İki rengi analiz et**, aynı taş dizilimini önce hamle sırası gelen renk için, ardından sıra diğer renkteymiş gibi arar. **Beyaz** ve **Siyah** sekmelerinden sonuçlara geç. Şah tehdit altındaysa sıra diğer renge verilemez; uygulama bu durumu sekmede bildirir.
 - Motor MultiPV destekliyorsa her renk için üçe kadar aday bulunur. Hamlenin başladığı ve bittiği karedeki renkli noktalar sağdaki adayla eşleşir. Varış karesinde motorun bildirdiği kazanma yüzdesi, aday seçildiğinde de olası rakip yanıtı, devam yolu ve iki tarafın planları görünür. **Bu hamleyi dene** gerçek hamle sırasındaki adaylar için kullanılabilir.
 - Kazanma yüzdesi, [Stockfish'in eşit güçlü motor oyunlarına dayanan WDL tahminidir](https://official-stockfish.github.io/docs/stockfish-wiki/Useful-data.html). WDL verisi göndermeyen motorlarda yüzde alanı boş kalır. Ayrıntılardaki konum skoru beyaz açısından gösterilir.
-- Analiz her zaman seçili motorun tam gücünü kullanır. Plan açıklamaları, motorun aradığı devam yolundan kurallarla çıkarılır ve en fazla 16 yarım hamleyi inceler.
+- Oyun ve analiz tahtasının altındaki oklarla veya hamle listesine tıklayarak geçmişte gezinebilirsin. **Sona** ile güncel konuma dönersin.
+- Bir aday seçip **Devam yolunu izle** seçeneğine bas. Senaryo oynatıcısı motorun gönderdiği bütün geçerli hamleleri oynatır. Duraklatabilir, başa dönebilir veya kaydırıcıyla bir hamleye atlayabilirsin. **Analize dön** açık konumu ve sonuçları geri getirir.
+- **Elo ayarla** ile Beyaz ve Siyah değerlerini ayrı ayrı gir. **Maçı oynat**, motorun her renkte kendi Elo ayarını kullanarak mevcut konumdan ya da seçtiğin aday hamleden başlayıp oyun sonucuna kadar oynamasını sağlar.
+- Aday hamle analizi seçili motorun tam gücünü kullanır. Plan açıklamaları, aranan devam yolunun ilk 16 yarım hamlesinden çıkarılır. Elo ayarları motor maçındaki sonraki hamlelere uygulanır.
 
 ## Testler ve bağımlılıklar
 

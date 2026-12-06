@@ -26,6 +26,54 @@ private slots:
         QVERIFY(studio.engines().isEmpty());
     }
 
+    void playsMatchWithEachColorsElo()
+    {
+        QTemporaryDir directory;
+        QFile fixture(directory.filePath("uci-fixture"));
+        QVERIFY(fixture.open(QIODevice::WriteOnly));
+        QVERIFY(fixture.write(R"UCI(#!/bin/sh
+while IFS= read -r line; do
+    case "$line" in
+        uci)
+            printf '%s\n' 'id name Elo fixture' \
+                'option name UCI_LimitStrength type check default false' \
+                'option name UCI_Elo type spin default 1500 min 1320 max 3190' uciok ;;
+        isready) printf 'readyok\n' ;;
+        'setoption name UCI_LimitStrength value true') limited=yes ;;
+        'setoption name UCI_Elo value '*) elo=$(printf '%s' "$line" | cut -d' ' -f5) ;;
+        position*) position=$line ;;
+        go*)
+            case "$limited:$elo:$position" in
+                'yes:1780:'*' moves f2f3 e7e5 g2g4') printf 'bestmove d8h4\n' ;;
+                'yes:1425:'*' moves f2f3 e7e5') printf 'bestmove g2g4\n' ;;
+                'yes:1780:'*' moves f2f3') printf 'bestmove e7e5\n' ;;
+                'yes:1425:'*' w KQkq - 0 1') printf 'bestmove f2f3\n' ;;
+                *) printf 'bestmove (none)\n' ;;
+            esac ;;
+    esac
+done
+)UCI") > 0);
+        fixture.close();
+        QVERIFY(fixture.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+
+        QSettings store(directory.filePath("settings.ini"), QSettings::IniFormat);
+        Studio studio(store, fixture.fileName());
+        QTRY_VERIFY(!studio.busy());
+        QCOMPARE(studio.eloMin(), 1320);
+        studio.startStudy();
+        studio.startMatch(true, -1, 1425, 1780);
+        QTRY_VERIFY(!studio.scenarioPlaying());
+        QCOMPARE(studio.history(), QStringList({"f3", "e5", "g4", "Qh4#"}));
+        QVERIFY(studio.scenarioResult().contains("Siyah kazandı"));
+
+        studio.seekMove(0);
+        QCOMPARE(studio.cells(), Position().cells());
+        studio.closeScenario();
+        QVERIFY(studio.history().isEmpty());
+        QCOMPARE(store.value("scenario/whiteElo").toInt(), 1425);
+        QCOMPARE(store.value("scenario/blackElo").toInt(), 1780);
+    }
+
     void gameEditorAndAnalysis()
     {
         if (!QFileInfo(engine).isExecutable())

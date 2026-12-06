@@ -10,6 +10,7 @@ ColumnLayout {
         : ["#d4b5ff", "#f6df87", "#ff9ec8"]
     property bool whiteSelected: true
     property int selectedIndex: 0
+    property bool showMatchSettings: false
     readonly property bool actualTurn: whiteSelected === studio.whiteToMove
     readonly property var variations: actualTurn ? studio.variations : studio.otherVariations
     readonly property var selectedLine: variations[selectedIndex] || null
@@ -66,6 +67,80 @@ ColumnLayout {
                     panel.selectedIndex = 0
                     panel.studio.analyze([1000, 3000, 8000][searchTime.currentIndex])
                 }
+            }
+        }
+    }
+
+    RowLayout {
+        Layout.fillWidth: true
+        Label { Layout.fillWidth: true; text: "Elo ayarlı maç"; color: panel.muted }
+        Button {
+            objectName: "matchSettings"
+            text: panel.showMatchSettings ? "Ayarları gizle" : "Elo ayarla"
+            onClicked: panel.showMatchSettings = !panel.showMatchSettings
+        }
+    }
+
+    ColumnLayout {
+        Layout.fillWidth: true
+        visible: panel.showMatchSettings
+        spacing: 4
+
+        Label {
+            Layout.fillWidth: true
+            visible: panel.studio.eloMin === 0
+            text: "Elo ayarını destekleyen bir UCI motoru seçin."
+            wrapMode: Text.WordWrap
+            color: panel.muted
+        }
+
+        GridLayout {
+            Layout.fillWidth: true
+            visible: panel.studio.eloMin > 0
+            columns: 2
+            rowSpacing: 3
+            Label { text: "Beyaz Elo"; Layout.fillWidth: true }
+            SpinBox {
+                id: whiteElo
+                objectName: "whiteScenarioElo"
+                Accessible.name: "Beyaz Elo"
+                from: panel.studio.eloMin
+                to: panel.studio.eloMax
+                value: panel.studio.scenarioWhiteElo
+                editable: true
+            }
+            Label { text: "Siyah Elo"; Layout.fillWidth: true }
+            SpinBox {
+                id: blackElo
+                objectName: "blackScenarioElo"
+                Accessible.name: "Siyah Elo"
+                from: panel.studio.eloMin
+                to: panel.studio.eloMax
+                value: panel.studio.scenarioBlackElo
+                editable: true
+            }
+        }
+
+        CheckBox {
+            id: useCandidate
+            visible: panel.selectedLine !== null && panel.studio.eloMin > 0
+            checked: true
+            text: "Seçili aday hamleyle başla"
+        }
+
+        AtlasButton {
+            objectName: "startMatch"
+            Layout.fillWidth: true
+            text: "Maçı oynat"
+            highlighted: true
+            enabled: !panel.studio.busy && !panel.studio.finished && !panel.studio.reviewing
+                     && panel.studio.eloMin > 0
+            onClicked: {
+                panel.studio.startMatch(panel.whiteSelected,
+                                        useCandidate.visible && useCandidate.checked ? panel.selectedIndex : -1,
+                                        whiteElo.value, blackElo.value)
+                if (panel.studio.scenarioOpen)
+                    panel.showMatchSettings = false
             }
         }
     }

@@ -29,6 +29,7 @@ private:
 
     static void click(QQuickWindow *window, const QString &name)
     {
+        QTest::qWait(20); // Let any pending layout update settle before reading the click point.
         auto *item = findItem(window->contentItem(), name);
         QVERIFY2(item && item->isVisible() && item->isEnabled(), qPrintable(name));
         const auto point = item->mapToScene(QPointF(item->width() / 2, item->height() / 2)).toPoint();
@@ -128,6 +129,37 @@ private slots:
         QVERIFY(window->grabWindow().save(QDir(build).filePath("scenario-preview.png")));
         click(window, "closeScenario");
         QTRY_VERIFY(!studio.scenarioOpen());
+
+        click(window, "matchSettings");
+        auto *whiteSpin = findItem(root, "whiteScenarioElo");
+        auto *blackSpin = findItem(root, "blackScenarioElo");
+        QVERIFY(whiteSpin && whiteSpin->isVisible());
+        QVERIFY(blackSpin && blackSpin->isVisible());
+        const auto typeElo = [window](QQuickItem *spin, const QString &digits) {
+            auto *editor = qvariant_cast<QQuickItem *>(spin->property("contentItem"));
+            QVERIFY(editor);
+            editor->forceActiveFocus();
+            QTest::keyClick(window, Qt::Key_A, Qt::ControlModifier);
+            for (const auto digit : digits)
+                QTest::keyClick(window, static_cast<Qt::Key>(digit.unicode()));
+            QTest::keyClick(window, Qt::Key_Return);
+        };
+        typeElo(whiteSpin, "1430");
+        typeElo(blackSpin, "1830");
+        QCOMPARE(whiteSpin->property("value").toInt(), 1430);
+        QCOMPARE(blackSpin->property("value").toInt(), 1830);
+        click(window, "startMatch");
+        QTRY_VERIFY(studio.matchScenario());
+        QCOMPARE(studio.scenarioWhiteElo(), 1430);
+        QCOMPARE(studio.scenarioBlackElo(), 1830);
+        QTRY_VERIFY(studio.history().size() >= 2);
+        QCOMPARE(studio.history().first(), white.value("move").toString());
+        click(window, "toggleScenario");
+        QTRY_VERIFY(!studio.scenarioPlaying());
+        QVERIFY(window->grabWindow().save(QDir(build).filePath("match-preview.png")));
+        click(window, "closeScenario");
+        QTRY_VERIFY(!studio.scenarioOpen());
+
         click(window, "editPosition");
         click(window, "piece_P");
         click(window, "square_a7");
