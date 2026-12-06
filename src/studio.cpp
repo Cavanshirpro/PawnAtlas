@@ -15,6 +15,12 @@ Studio::Studio(QSettings &settings, const QString &stockfish, QObject *parent)
 {
     connect(&engine, &Uci::completed, this, &Studio::onResult);
     connect(&engine, &Uci::failed, this, [this](const QString &message) {
+        if (job == Job::Probe && probeIndex >= 0) {
+            active = probeIndex;
+            strength = minimum = maximum = 0;
+            saveEngines();
+            clearAnalysis();
+        }
         job = Job::Idle;
         setMessage(message);
         emit engineChanged();

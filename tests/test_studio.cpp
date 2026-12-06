@@ -10,6 +10,22 @@ public:
     QString engine;
 
 private slots:
+    void missingEngineCanBeRemoved()
+    {
+        QTemporaryDir directory;
+        QSettings store(directory.filePath("settings.ini"), QSettings::IniFormat);
+        store.setValue("engines", QVariantList{QVariantMap{
+            {"name", "Moved engine"}, {"path", directory.filePath("not-found")}
+        }});
+
+        Studio studio(store, {});
+        QTRY_VERIFY(!studio.busy());
+        QVERIFY(!studio.message().isEmpty());
+        QCOMPARE(studio.engineIndex(), 0);
+        studio.removeEngine();
+        QVERIFY(studio.engines().isEmpty());
+    }
+
     void gameEditorAndAnalysis()
     {
         if (!QFileInfo(engine).isExecutable())
