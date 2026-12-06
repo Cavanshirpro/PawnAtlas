@@ -23,6 +23,8 @@ class Studio : public QObject {
     Q_PROPERTY(int firstPly READ firstPly NOTIFY boardChanged)
     Q_PROPERTY(bool shownWhiteToMove READ shownWhiteToMove NOTIFY boardChanged)
     Q_PROPERTY(bool reviewing READ reviewing NOTIFY boardChanged)
+    Q_PROPERTY(bool scenarioOpen READ scenarioOpen NOTIFY boardChanged)
+    Q_PROPERTY(bool scenarioPlaying READ scenarioPlaying NOTIFY playbackChanged)
     Q_PROPERTY(QStringList promotionChoices READ promotionChoices NOTIFY boardChanged)
     Q_PROPERTY(QVariantList variations READ variations NOTIFY analysisChanged)
     Q_PROPERTY(QVariantList otherVariations READ otherVariations NOTIFY analysisChanged)
@@ -56,6 +58,8 @@ public:
     int firstPly() const { return timeline().firstPly(); }
     bool shownWhiteToMove() const { return shown().whiteToMove(); }
     bool reviewing() const { return viewed.has_value(); }
+    bool scenarioOpen() const { return scenario.has_value(); }
+    bool scenarioPlaying() const { return replayTimer.isActive(); }
     QStringList promotionChoices() const { return promotionOptions; }
     QVariantList variations() const { return cards; }
     QVariantList otherVariations() const { return otherCards; }
@@ -73,6 +77,10 @@ public:
     void setElo(int elo);
 
     Q_INVOKABLE void seekMove(int moves);
+    Q_INVOKABLE void watchVariation(bool white, int index);
+    Q_INVOKABLE void resumeScenario();
+    Q_INVOKABLE void pauseScenario();
+    Q_INVOKABLE void closeScenario();
     Q_INVOKABLE void newGame(bool white);
     Q_INVOKABLE void startStudy();
     Q_INVOKABLE void beginEdit();
@@ -92,6 +100,7 @@ public:
 signals:
     void boardChanged();
     void analysisChanged();
+    void playbackChanged();
     void engineChanged();
     void messageChanged();
 
@@ -110,12 +119,17 @@ private:
     void onResult(const QString &bestMove);
     void collectAnalysis();
 
-    const Position &timeline() const { return position; }
+    void showMove(int moves);
+    const Position *analysisRoot(bool white) const;
+    QVariantMap analysisCard(bool white, int index) const;
+    const Position &timeline() const { return scenario ? *scenario : position; }
     const Position &shown() const { return viewed ? *viewed : timeline(); }
 
     QSettings &settings;
     Position position;
     std::optional<Position> viewed;
+    std::optional<Position> scenario;
+    QTimer replayTimer;
     Mode mode = Mode::Game;
     bool playerWhite = true;
     QString draft;

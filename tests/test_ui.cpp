@@ -116,6 +116,18 @@ private slots:
         click(window, "whiteAnalysis");
         QTRY_VERIFY(findItem(root, whiteSource));
         QVERIFY(window->grabWindow().save(QDir(build).filePath("analysis-preview.png")));
+        click(window, "watchVariation");
+        QTRY_VERIFY(studio.scenarioOpen());
+        QTRY_VERIFY(studio.moveIndex() > 0);
+        click(window, "toggleScenario");
+        QVERIFY(!studio.scenarioPlaying());
+        click(window, "previousMove");
+        QTRY_COMPARE(studio.moveIndex(), 0);
+        click(window, "nextMove");
+        QTRY_COMPARE(studio.moveIndex(), 1);
+        QVERIFY(window->grabWindow().save(QDir(build).filePath("scenario-preview.png")));
+        click(window, "closeScenario");
+        QTRY_VERIFY(!studio.scenarioOpen());
         click(window, "editPosition");
         click(window, "piece_P");
         click(window, "square_a7");

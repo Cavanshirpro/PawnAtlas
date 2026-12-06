@@ -267,6 +267,14 @@ Position Position::through(int moves) const
     return result;
 }
 
+Position Position::snapshot() const
+{
+    Position result;
+    result.initialFen = fen();
+    result.board.setFen(result.initialFen.toStdString());
+    return result;
+}
+
 int Position::firstPly() const
 {
     const int fullMove = initialFen.section(' ', 5, 5).toInt();
@@ -322,17 +330,21 @@ QVariantMap Position::describe(const EngineLine &line) const
 {
     Board replay = board;
     QStringList san;
+    QStringList continuation;
     QMap<Motif, QString> plans[2];
-    for (const auto &notation : line.moves.mid(0, 16)) {
+    for (const auto &notation : line.moves) {
         const auto move = legalMove(replay, notation);
         if (move == Move::NO_MOVE)
             break;
-        const auto name = QString::fromStdString(uci::moveToSan(replay, move));
-        auto &sidePlans = plans[san.size() % 2];
-        const auto hint = planFor(replay, move, name);
-        if (!sidePlans.contains(hint.motif))
-            sidePlans.insert(hint.motif, hint.text);
-        san << name;
+        if (san.size() < 16) {
+            const auto name = QString::fromStdString(uci::moveToSan(replay, move));
+            auto &sidePlans = plans[san.size() % 2];
+            const auto hint = planFor(replay, move, name);
+            if (!sidePlans.contains(hint.motif))
+                sidePlans.insert(hint.motif, hint.text);
+            san << name;
+        }
+        continuation << notation;
         replay.makeMove(move);
     }
     const int whiteScore = whiteToMove() ? line.score : -line.score;
@@ -347,6 +359,6 @@ QVariantMap Position::describe(const EngineLine &line) const
     return {{"from", firstMove.left(2)}, {"to", firstMove.mid(2, 2)},
             {"winPercent", winPercent}, {"winLabel", winLabel},
             {"move", san.value(0)}, {"reply", san.value(1)}, {"line", san.join("  ")},
-            {"depth", line.depth}, {"score", score}, {"uci", firstMove},
+            {"depth", line.depth}, {"score", score}, {"uci", firstMove}, {"moves", continuation},
             {"plan", summarize(plans[0])}, {"replyPlan", summarize(plans[1])}};
 }

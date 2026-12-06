@@ -22,6 +22,7 @@ public:
     QStringList targets(const QString &from) const;
     QStringList promotions(const QString &from, const QString &to) const;
     Position through(int moves) const;
+    Position snapshot() const;
     int firstPly() const;
     int moveCount() const { return static_cast<int>(uciHistory.size()); }
     QStringList history() const { return sanHistory; }

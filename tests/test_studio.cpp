@@ -66,6 +66,24 @@ private slots:
         QVERIFY(!first.value("plan").toString().isEmpty());
 
         const QString before = studio.cells();
+        studio.watchVariation(true, 0);
+        QVERIFY(studio.scenarioOpen());
+        QVERIFY(studio.scenarioPlaying());
+        QVERIFY(studio.shownWhiteToMove());
+        QCOMPARE(studio.moveIndex(), 0);
+        QTRY_VERIFY(studio.moveIndex() > 0);
+        studio.pauseScenario();
+        studio.seekMove(studio.history().size());
+        QCOMPARE(studio.moveIndex(), studio.history().size());
+        QVERIFY(!studio.scenarioPlaying());
+        studio.seekMove(0);
+        QCOMPARE(studio.cells(), before);
+        studio.closeScenario();
+        QVERIFY(!studio.scenarioOpen());
+        QVERIFY(!studio.whiteToMove());
+        QCOMPARE(studio.cells(), before);
+        QVERIFY(!studio.variations().isEmpty());
+
         studio.playCandidate(first.value("uci").toString());
         QVERIFY(studio.cells() != before);
         QVERIFY(studio.variations().isEmpty());

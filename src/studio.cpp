@@ -31,6 +31,13 @@ Studio::Studio(QSettings &settings, const QString &stockfish, QObject *parent)
         emit engineChanged();
     });
 
+    replayTimer.setInterval(600);
+    connect(&replayTimer, &QTimer::timeout, this, [this] {
+        showMove(moveIndex() + 1);
+        if (moveIndex() == timeline().moveCount())
+            pauseScenario();
+    });
+
     const QString stockfishPath = QFileInfo(stockfish).canonicalFilePath();
     engineList = settings.value("engines").toList();
     bool found = false;
@@ -115,6 +122,12 @@ void Studio::seekMove(int moves)
 {
     if (editing() || !pendingMove.isEmpty())
         return;
+    pauseScenario();
+    showMove(moves);
+}
+
+void Studio::showMove(int moves)
+{
     const int index = qBound(0, moves, timeline().moveCount());
     if (index == moveIndex())
         return;
@@ -127,8 +140,74 @@ void Studio::seekMove(int moves)
     emit boardChanged();
 }
 
+const Position *Studio::analysisRoot(bool white) const
+{
+    if (white == position.whiteToMove())
+        return &position;
+    return otherPosition ? &*otherPosition : nullptr;
+}
+
+QVariantMap Studio::analysisCard(bool white, int index) const
+{
+    const auto &results = white == position.whiteToMove() ? cards : otherCards;
+    return results.value(index).toMap();
+}
+
+void Studio::watchVariation(bool white, int index)
+{
+    if (mode != Mode::Study || reviewing() || scenarioOpen() || busy())
+        return;
+    const auto *root = analysisRoot(white);
+    const auto moves = analysisCard(white, index).value("moves").toStringList();
+    if (!root || moves.isEmpty())
+        return;
+
+    auto line = root->snapshot();
+    for (const auto &move : moves) {
+        if (!line.play(move))
+            break;
+    }
+    if (line.moveCount() == 0)
+        return;
+    resetInteraction();
+    viewed = line.through(0);
+    scenario = std::move(line);
+    emit boardChanged();
+    resumeScenario();
+}
+
+void Studio::resumeScenario()
+{
+    if (!scenario || scenarioPlaying())
+        return;
+    if (moveIndex() == scenario->moveCount())
+        showMove(0);
+    replayTimer.start();
+    emit playbackChanged();
+}
+
+void Studio::pauseScenario()
+{
+    if (!replayTimer.isActive())
+        return;
+    replayTimer.stop();
+    emit playbackChanged();
+}
+
+void Studio::closeScenario()
+{
+    if (!scenario)
+        return;
+    pauseScenario();
+    scenario.reset();
+    viewed.reset();
+    setMessage({});
+    emit boardChanged();
+}
+
 void Studio::newGame(bool white)
 {
+    closeScenario();
     cancelSearch();
     position = Position();
     viewed.reset();
@@ -155,7 +234,7 @@ void Studio::startStudy()
 
 void Studio::beginEdit()
 {
-    if (editing() || reviewing())
+    if (editing() || reviewing() || scenarioOpen())
         return;
     cancelSearch();
     clearAnalysis();
@@ -205,7 +284,7 @@ void Studio::clickSquare(int index, const QString &piece)
         }
         return;
     }
-    if (reviewing() || finished() || !pendingMove.isEmpty() || (playing() && whiteToMove() != playerWhite))
+    if (reviewing() || scenarioOpen() || finished() || !pendingMove.isEmpty() || (playing() && whiteToMove() != playerWhite))
         return;
 
     const auto square = coordinate(index);
@@ -235,7 +314,7 @@ void Studio::promote(const QString &piece)
 
 void Studio::playCandidate(const QString &move)
 {
-    if (mode == Mode::Study && !reviewing())
+    if (mode == Mode::Study && !reviewing() && !scenarioOpen())
         playMove(move);
 }
 
@@ -267,7 +346,7 @@ void Studio::requestReply()
 
 void Studio::analyze(int milliseconds)
 {
-    if (mode != Mode::Study || reviewing() || finished() || busy())
+    if (mode != Mode::Study || reviewing() || scenarioOpen() || finished() || busy())
         return;
     if (active < 0) {
         setMessage("Bir UCI motoru seçin.");

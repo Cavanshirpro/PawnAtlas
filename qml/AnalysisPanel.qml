@@ -19,7 +19,7 @@ ColumnLayout {
 
     spacing: 8
     onVisibleChanged: {
-        if (visible && studio) {
+        if (visible && studio && studio.variations.length === 0) {
             whiteSelected = studio.whiteToMove
             selectedIndex = 0
         }
@@ -90,11 +90,21 @@ ColumnLayout {
         }
     }
 
-    Label {
+    RowLayout {
         Layout.fillWidth: true
-        text: panel.actualTurn ? "Tahtadaki hamle sırası" : "Bu renk oynasaydı"
-        color: panel.muted
-        font.pixelSize: 12
+        Label {
+            Layout.fillWidth: true
+            text: panel.actualTurn ? "Tahtadaki hamle sırası" : "Bu renk oynasaydı"
+            color: panel.muted
+            font.pixelSize: 12
+        }
+        AtlasButton {
+            objectName: "watchVariation"
+            text: "Devam yolunu izle"
+            visible: panel.selectedLine !== null
+            enabled: !panel.studio.busy && !panel.studio.reviewing
+            onClicked: panel.studio.watchVariation(panel.whiteSelected, panel.selectedIndex)
+        }
     }
 
     Label {

@@ -176,7 +176,7 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     font.pixelSize: 18
                     font.weight: Font.DemiBold
-                    text: (window.studio.reviewing ? "Geçmiş · " : "") + window.studio.status
+                    text: (window.studio.scenarioOpen ? "Senaryo · " : window.studio.reviewing ? "Geçmiş · " : "") + window.studio.status
                     elide: Text.ElideRight
                 }
                 Button {
@@ -513,10 +513,15 @@ ApplicationWindow {
 
                 AnalysisPanel {
                     id: analysis
-                    visible: !window.studio.playing && !window.studio.editing
+                    visible: !window.studio.playing && !window.studio.editing && !window.studio.scenarioOpen
                     Layout.fillWidth: true
                     studio: window.studio
                     onEditRequested: window.editPosition()
+                }
+                ScenarioPanel {
+                    visible: window.studio.scenarioOpen
+                    Layout.fillWidth: true
+                    studio: window.studio
                 }
             }
         }
