@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Cavanshirpro
+# SPDX-License-Identifier: GPL-3.0-only
+
 set -euo pipefail
 cd -- "$(dirname -- "$0")/.."
 
@@ -10,7 +13,7 @@ case "$(uname -s):$(uname -m)" in
         platform=arm64
         checksum=fe26cfd1d9db4c8af3d21e24d9ff34cacb31c1f940085a7583da11796f2bac01 ;;
     *)
-        printf 'Bu betik Linux x86-64 ve ARM64 içindir. Diğer sistemlerde UCI motorunu uygulamadan ekleyin.\n' >&2
+        printf 'This script supports Linux x86-64 and ARM64. On other systems, add a UCI engine from the app.\n' >&2
         exit 1 ;;
 esac
 
@@ -24,8 +27,8 @@ curl --fail --location --retry 2 --silent --show-error \
 tar -xzf "$tmp/$asset.tar.gz" -C "$tmp"
 binary=$(find "$tmp" -type f -name "$asset" -print -quit)
 if [[ -z "$binary" ]]; then
-    printf 'Arşivde Stockfish çalıştırılabilir dosyası bulunamadı.\n' >&2
+    printf 'The Stockfish executable was not found in the archive.\n' >&2
     exit 1
 fi
 install -Dm755 "$binary" engines/stockfish
-printf 'Stockfish kuruldu. %s/engines/stockfish\n' "$PWD"
+printf 'Stockfish installed at %s/engines/stockfish\n' "$PWD"
