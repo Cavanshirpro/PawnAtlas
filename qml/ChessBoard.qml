@@ -12,6 +12,7 @@ Item {
     property var suggestionColors: []
     property int activeSuggestion: -1
     signal squareClicked(int index)
+    signal suggestionClicked(int index)
 
     readonly property int edge: 22
     readonly property int cellSize: Math.floor((Math.min(width, height) - edge * 2) / 8)
@@ -28,8 +29,8 @@ Item {
         anchors.centerIn: parent
         width: board.gridSize + board.edge * 2
         height: width
-        color: "#202823"
-        border.color: "#37463b"
+        color: "#182436"
+        border.color: "#30435a"
         radius: 9
 
         Grid {
@@ -56,8 +57,8 @@ Item {
                     objectName: "square_" + coordinate
                     width: board.cellSize
                     height: width
-                    color: chosen ? "#d6a64c" : recent ? (light ? "#e4bb70" : "#b98947")
-                                                  : (light ? "#e5d2ac" : "#788974")
+                    color: chosen ? "#72ccc5" : recent ? (light ? "#e8c98c" : "#9b8160")
+                                                  : (light ? "#dbe5eb" : "#748ba7")
 
                     PieceGlyph {
                         anchors.fill: parent
@@ -71,16 +72,17 @@ Item {
                         width: tile.piece === "-" ? tile.width * 0.25 : tile.width - 6
                         height: width
                         radius: width / 2
-                        color: tile.piece === "-" ? "#66414b39" : "transparent"
+                        color: tile.piece === "-" ? "#8051697f" : "transparent"
                         border.width: tile.piece === "-" ? 0 : 3
-                        border.color: "#705040"
+                        border.color: "#38516b"
                     }
 
                     Row {
                         anchors.top: parent.top
                         anchors.left: parent.left
                         anchors.margins: 3
-                        spacing: 2
+                        spacing: 3
+                        z: 1
 
                         Repeater {
                             model: board.markersAt(tile.coordinate, "from")
@@ -91,8 +93,9 @@ Item {
                                 width: index === board.activeSuggestion ? 11 : 9
                                 height: width
                                 radius: width / 2
+                                MouseArea { anchors.fill: parent; onClicked: board.suggestionClicked(index) }
                                 color: board.suggestionColors[index]
-                                border.color: "#19251e"
+                                border.color: "#152232"
                                 border.width: 1
                             }
                         }
@@ -103,6 +106,7 @@ Item {
                         anchors.right: parent.right
                         anchors.margins: 2
                         spacing: 1
+                        z: 1
 
                         Repeater {
                             model: board.markersAt(tile.coordinate, "to")
@@ -111,9 +115,10 @@ Item {
                                 readonly property int index: modelData.index
                                 objectName: "suggestion_to_" + tile.coordinate + "_" + index
                                 width: destinationDot.width + (estimate.visible ? estimate.implicitWidth + 3 : 0) + 6
-                                height: 15
+                                height: 16
                                 radius: 5
-                                color: "#19251e"
+                                MouseArea { anchors.fill: parent; onClicked: board.suggestionClicked(index) }
+                                color: "#152232"
                                 border.color: index === board.activeSuggestion ? board.suggestionColors[index] : color
                                 border.width: 1
 
@@ -152,7 +157,7 @@ Item {
                         onClicked: board.squareClicked(tile.boardIndex)
                         background: Rectangle {
                             color: parent.hovered ? "#22fff7e5" : "transparent"
-                            border.color: "#fff0d8"
+                            border.color: "#f9f4e7"
                             border.width: parent.visualFocus ? 2 : 0
                         }
                     }

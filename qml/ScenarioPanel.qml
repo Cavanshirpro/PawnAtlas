@@ -17,7 +17,7 @@ ColumnLayout {
         text: panel.studio.matchScenario
             ? qsTr("White %1 Elo · Black %2 Elo").arg(panel.studio.scenarioWhiteElo).arg(panel.studio.scenarioBlackElo)
             : qsTr("Engine variation")
-        color: "#bac3b5"
+        color: "#b7c6db"
         wrapMode: Text.WordWrap
     }
 
@@ -26,7 +26,7 @@ ColumnLayout {
         visible: text !== ""
         text: panel.studio.scenarioResult
         font.weight: Font.DemiBold
-        color: "#e9b665"
+        color: "#8cded8"
         wrapMode: Text.WordWrap
     }
 
@@ -68,7 +68,7 @@ ColumnLayout {
         Layout.fillWidth: true
         horizontalAlignment: Text.AlignHCenter
         text: panel.studio.moveIndex + " / " + panel.studio.history.length + qsTr(" plies")
-        color: "#bac3b5"
+        color: "#b7c6db"
     }
 
     Button {

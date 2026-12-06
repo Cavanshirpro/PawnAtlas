@@ -7,9 +7,9 @@ Text {
     readonly property int glyphIndex: "kqrbnp".indexOf(piece.toLowerCase())
 
     text: glyphIndex < 0 ? "" : "♚♛♜♝♞♟".charAt(glyphIndex)
-    color: white ? "#fff0d8" : "#202323"
+    color: white ? "#f9f4e7" : "#1a2637"
     style: white ? Text.Outline : Text.Normal
-    styleColor: "#574634"
+    styleColor: "#384454"
     font.family: "DejaVu Sans"
     font.pixelSize: size
     horizontalAlignment: Text.AlignHCenter

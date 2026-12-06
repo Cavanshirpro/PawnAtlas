@@ -10,17 +10,17 @@ Button {
     background: Rectangle {
         implicitHeight: 38
         radius: 8
-        color: !control.enabled ? "#242d26"
-             : control.highlighted ? (control.down ? "#d7a44f" : "#e9b665")
-             : control.down ? "#37463b" : control.hovered ? "#303e34" : "#222c25"
+        color: !control.enabled ? "#1b2637"
+             : control.highlighted ? (control.down ? "#65c9c3" : "#8cded8")
+             : control.down ? "#30435a" : control.hovered ? "#253952" : "#192638"
         border.width: 1
-        border.color: control.visualFocus ? "#fff0d8" : control.highlighted ? color : "#46564a"
+        border.color: control.visualFocus ? "#f9f4e7" : control.highlighted ? color : "#405672"
     }
 
     contentItem: Label {
         text: control.text
         font: control.font
-        color: !control.enabled ? "#969f92" : control.highlighted ? "#24241d" : "#f4e8d1"
+        color: !control.enabled ? "#8598b2" : control.highlighted ? "#102432" : "#eff5ff"
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight

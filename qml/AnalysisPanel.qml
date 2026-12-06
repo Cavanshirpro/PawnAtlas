@@ -14,8 +14,8 @@ ColumnLayout {
     readonly property bool actualTurn: whiteSelected === studio.whiteToMove
     readonly property var variations: actualTurn ? studio.variations : studio.otherVariations
     readonly property var selectedLine: variations[selectedIndex] || null
-    readonly property color muted: "#bac3b5"
-    readonly property color gold: "#e9b665"
+    readonly property color muted: "#b7c6db"
+    readonly property color gold: "#8cded8"
     signal editRequested()
 
     spacing: 8
@@ -212,8 +212,8 @@ ColumnLayout {
             onClicked: panel.selectedIndex = index
             background: Rectangle {
                 radius: 7
-                color: candidate.active || candidate.hovered ? "#2e3b31" : "#212b24"
-                border.color: candidate.active || candidate.visualFocus ? candidate.lineColor : "#3e4c41"
+                color: candidate.active || candidate.hovered ? "#24364a" : "#1b2a3d"
+                border.color: candidate.active || candidate.visualFocus ? candidate.lineColor : "#33445b"
             }
             contentItem: RowLayout {
                 spacing: 8
@@ -244,8 +244,8 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: panel.selectedLine !== null
         implicitHeight: details.implicitHeight + 24
-        color: "#222c25"
-        border.color: "#3e4c41"
+        color: "#192638"
+        border.color: "#33445b"
         radius: 8
 
         ColumnLayout {

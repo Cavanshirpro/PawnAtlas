@@ -8,30 +8,32 @@ ApplicationWindow {
     id: window
     required property var studio
 
-    width: 1140
+    width: 1220
     height: 850
     minimumWidth: 850
     minimumHeight: 650
     visible: true
     title: "PawnAtlas"
-    color: "#161d19"
+    color: "#101826"
 
     Material.theme: Material.Dark
-    Material.accent: "#e9b665"
-    Material.background: "#161d19"
-    Material.foreground: "#f4e8d1"
+    Material.accent: "#8cded8"
+    Material.background: "#101826"
+    Material.foreground: "#eff5ff"
 
-    readonly property color ink: "#f4e8d1"
-    readonly property color muted: "#bac3b5"
-    readonly property color gold: "#e9b665"
-    readonly property color surface: "#222c25"
-    readonly property color borderColor: "#3e4c41"
+    readonly property color ink: "#eff5ff"
+    readonly property color muted: "#b7c6db"
+    readonly property color accent: "#8cded8"
+    readonly property color surface: "#192638"
+    readonly property color borderColor: "#33445b"
     readonly property var palettePieces: ["K", "Q", "R", "B", "N", "P", "k", "q", "r", "b", "n", "p"]
     property bool flipped: false
+    property bool nextGameWhite: true
     property string brush: "P"
 
     function startGame(white) {
         flipped = !white
+        nextGameWhite = white
         studio.newGame(white)
     }
 
@@ -107,7 +109,7 @@ ApplicationWindow {
     header: ToolBar {
         implicitHeight: 82
         background: Rectangle {
-            color: "#1b241e"
+            color: "#141f30"
             Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: window.borderColor }
         }
         RowLayout {
@@ -119,7 +121,7 @@ ApplicationWindow {
                 width: 46
                 height: 46
                 radius: 11
-                color: window.gold
+                color: window.accent
                 PieceGlyph { anchors.fill: parent; piece: "n"; size: 31 }
             }
             Label {
@@ -130,14 +132,6 @@ ApplicationWindow {
                 font.weight: Font.DemiBold
             }
             Item { Layout.fillWidth: true }
-            ComboBox {
-                id: languageMenu
-                objectName: "languageMenu"
-                Accessible.name: qsTr("Language")
-                model: ["English", "Türkçe"]
-                currentIndex: window.studio.language === "tr" ? 1 : 0
-                onActivated: index => window.studio.language = index === 1 ? "tr" : "en"
-            }
             AtlasButton {
                 objectName: "gameTab"
                 text: qsTr("Play")
@@ -157,6 +151,17 @@ ApplicationWindow {
                     else if (!window.studio.editing)
                         window.studio.startStudy()
                 }
+            }
+            ComboBox {
+                id: languageMenu
+                objectName: "languageMenu"
+                Accessible.name: qsTr("Language")
+                Layout.preferredWidth: 126
+                ToolTip.visible: hovered
+                ToolTip.text: Accessible.name
+                model: ["English", "Türkçe"]
+                currentIndex: window.studio.language === "tr" ? 1 : 0
+                onActivated: index => window.studio.language = index === 1 ? "tr" : "en"
             }
         }
     }
@@ -179,8 +184,8 @@ ApplicationWindow {
                     width: 12
                     height: 12
                     radius: 6
-                    color: window.studio.shownWhiteToMove ? "#fff0d8" : "#131713"
-                    border.color: "#bac3b5"
+                    color: window.studio.shownWhiteToMove ? "#f9f4e7" : "#111b2a"
+                    border.color: "#b7c6db"
                 }
                 Label {
                     Layout.fillWidth: true
@@ -189,9 +194,10 @@ ApplicationWindow {
                     text: (window.studio.scenarioOpen ? qsTr("Scenario · ") : window.studio.reviewing ? qsTr("History · ") : "") + window.studio.status
                     elide: Text.ElideRight
                 }
-                Button {
-                    flat: true
+                AtlasButton {
                     text: qsTr("Flip board")
+                    ToolTip.visible: hovered
+                    ToolTip.text: text + " · Ctrl+F"
                     onClicked: window.flipped = !window.flipped
                 }
             }
@@ -208,6 +214,7 @@ ApplicationWindow {
                 activeSuggestion: analysis.selectedIndex
                 flipped: window.flipped
                 onSquareClicked: function(index) { window.studio.clickSquare(index, window.brush) }
+                onSuggestionClicked: function(index) { analysis.selectedIndex = index }
             }
 
             Rectangle {
@@ -230,7 +237,7 @@ ApplicationWindow {
                         leftPadding: 0
                         rightPadding: 0
                         font.pixelSize: 22
-                        Layout.preferredWidth: 38
+                        Layout.preferredWidth: 42
                         enabled: window.studio.moveIndex > 0
                         onClicked: window.studio.seekMove(window.studio.moveIndex - 1)
                         ToolTip.visible: hovered
@@ -279,7 +286,7 @@ ApplicationWindow {
                         leftPadding: 0
                         rightPadding: 0
                         font.pixelSize: 22
-                        Layout.preferredWidth: 38
+                        Layout.preferredWidth: 42
                         enabled: window.studio.moveIndex < window.studio.history.length
                         onClicked: window.studio.seekMove(window.studio.moveIndex + 1)
                         ToolTip.visible: hovered
@@ -296,11 +303,12 @@ ApplicationWindow {
 
         ScrollView {
             id: sidebar
-            Layout.preferredWidth: Math.min(395, window.width * 0.38)
+            Layout.preferredWidth: Math.min(424, window.width * 0.40)
             Layout.fillHeight: true
             contentWidth: availableWidth
             clip: true
             ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+            ScrollBar.vertical.policy: ScrollBar.AsNeeded
 
             ColumnLayout {
                 width: sidebar.availableWidth
@@ -318,7 +326,12 @@ ApplicationWindow {
                         anchors.margins: 15
                         spacing: 4
 
-                        Label { text: qsTr("Chess engine"); font.pixelSize: 18; font.weight: Font.DemiBold }
+                        Label {
+                            text: qsTr("Chess engine")
+                            color: window.muted
+                            font.pixelSize: 14
+                            font.weight: Font.DemiBold
+                        }
                         RowLayout {
                             Layout.fillWidth: true
                             ComboBox {
@@ -329,6 +342,8 @@ ApplicationWindow {
                                 model: window.studio.engines
                                 currentIndex: window.studio.engineIndex
                                 displayText: currentIndex < 0 ? qsTr("Select an engine") : currentText
+                                ToolTip.visible: hovered && currentIndex >= 0
+                                ToolTip.text: currentIndex < 0 ? "" : window.studio.engines[currentIndex].path
                                 enabled: count > 0 && !window.studio.busy && !window.studio.scenarioOpen
                                 onActivated: index => window.studio.selectEngine(index)
                             }
@@ -362,7 +377,7 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             visible: window.studio.busy
                             BusyIndicator { running: parent.visible; Layout.preferredWidth: 27; Layout.preferredHeight: 27 }
-                            Label { text: window.studio.activity; color: window.gold }
+                            Label { text: window.studio.activity; color: window.accent }
                         }
                     }
                 }
@@ -375,66 +390,84 @@ ApplicationWindow {
                     wrapMode: Text.WordWrap
                 }
 
-                ColumnLayout {
+                Rectangle {
                     visible: window.studio.playing
                     Layout.fillWidth: true
-                    spacing: 7
+                    implicitHeight: gamePanel.implicitHeight + 32
+                    color: window.surface
+                    border.color: window.borderColor
+                    radius: 12
 
-                    Label {
-                        text: qsTr("Play the engine")
-                        font.family: "DejaVu Serif"
-                        font.pixelSize: 27
-                    }
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Label { text: qsTr("Play as"); color: window.muted; Layout.fillWidth: true }
-                        ComboBox {
-                            id: gameSide
-                            model: [qsTr("White"), qsTr("Black")]
+                    ColumnLayout {
+                        id: gamePanel
+                        anchors.fill: parent
+                        anchors.margins: 16
+                        spacing: 8
+
+                        Label {
+                            text: qsTr("Play the engine")
+                            font.family: "DejaVu Serif"
+                            font.pixelSize: 27
                         }
-                    }
-                    RowLayout {
-                        Layout.fillWidth: true
-                        visible: window.studio.eloMin > 0
-                        Label { text: qsTr("Engine Elo"); color: window.muted; Layout.fillWidth: true }
-                        SpinBox {
-                            objectName: "eloInput"
-                            from: window.studio.eloMin
-                            to: window.studio.eloMax
-                            value: window.studio.elo || window.studio.eloMin
-                            stepSize: 1
-                            editable: true
-                            enabled: window.studio.elo > 0
-                            onValueModified: window.studio.elo = value
+                        Label { text: qsTr("Play as"); color: window.muted }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+                            Repeater {
+                                model: [true, false]
+                                delegate: AtlasButton {
+                                    required property var modelData
+                                    Layout.fillWidth: true
+                                    text: modelData ? qsTr("White") : qsTr("Black")
+                                    highlighted: window.nextGameWhite === modelData
+                                    Accessible.description: highlighted ? qsTr("Selected side") : ""
+                                    onClicked: window.nextGameWhite = modelData
+                                }
+                            }
                         }
-                    }
-                    CheckBox {
-                        visible: window.studio.eloMin > 0
-                        text: qsTr("Full strength")
-                        objectName: "fullStrength"
-                        checked: window.studio.elo === 0
-                        onToggled: window.studio.elo = checked ? 0 : Math.max(window.studio.eloMin, 1500)
-                    }
-                    Label {
-                        visible: window.studio.engineIndex >= 0 && window.studio.eloMin === 0
-                        Layout.fillWidth: true
-                        text: qsTr("This engine does not support UCI Elo.")
-                        wrapMode: Text.WordWrap
-                        color: window.muted
-                    }
-                    AtlasButton {
-                        objectName: "newGame"
-                        Layout.fillWidth: true
-                        highlighted: true
-                        text: qsTr("New game")
-                        onClicked: window.startGame(gameSide.currentIndex === 0)
-                    }
-                    Button {
-                        Layout.fillWidth: true
-                        visible: !window.studio.busy && !window.studio.finished
-                                 && window.studio.whiteToMove !== window.studio.humanWhite
-                        text: qsTr("Request engine move")
-                        onClicked: window.studio.requestReply()
+                        RowLayout {
+                            Layout.fillWidth: true
+                            visible: window.studio.eloMin > 0
+                            Label { text: qsTr("Engine Elo"); color: window.muted; Layout.fillWidth: true }
+                            SpinBox {
+                                objectName: "eloInput"
+                                from: window.studio.eloMin
+                                to: window.studio.eloMax
+                                value: window.studio.elo || window.studio.eloMin
+                                stepSize: 1
+                                editable: true
+                                enabled: window.studio.elo > 0
+                                onValueModified: window.studio.elo = value
+                            }
+                        }
+                        CheckBox {
+                            visible: window.studio.eloMin > 0
+                            text: qsTr("Full strength")
+                            objectName: "fullStrength"
+                            checked: window.studio.elo === 0
+                            onToggled: window.studio.elo = checked ? 0 : Math.max(window.studio.eloMin, 1500)
+                        }
+                        Label {
+                            visible: window.studio.engineIndex >= 0 && window.studio.eloMin === 0
+                            Layout.fillWidth: true
+                            text: qsTr("This engine does not support UCI Elo.")
+                            wrapMode: Text.WordWrap
+                            color: window.muted
+                        }
+                        AtlasButton {
+                            objectName: "newGame"
+                            Layout.fillWidth: true
+                            highlighted: true
+                            text: qsTr("New game")
+                            onClicked: window.startGame(window.nextGameWhite)
+                        }
+                        Button {
+                            Layout.fillWidth: true
+                            visible: !window.studio.busy && !window.studio.finished
+                                     && window.studio.whiteToMove !== window.studio.humanWhite
+                            text: qsTr("Request engine move")
+                            onClicked: window.studio.requestReply()
+                        }
                     }
                 }
 
@@ -461,10 +494,10 @@ ApplicationWindow {
                                     + ({k: qsTr("king"), q: qsTr("queen"), r: qsTr("rook"), b: qsTr("bishop"), n: qsTr("knight"), p: qsTr("pawn")})[modelData.toLowerCase()]
                                 onClicked: window.brush = modelData
                                 background: Rectangle {
-                                    color: "#788974"
+                                    color: "#748ba7"
                                     radius: 5
                                     border.width: window.brush === picker.modelData || picker.visualFocus ? 2 : 0
-                                    border.color: window.gold
+                                    border.color: window.accent
                                 }
                                 contentItem: PieceGlyph { piece: picker.modelData; size: 28 }
                             }
