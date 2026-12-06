@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: GPL-3.0-only
+[Desktop Entry]
+Type=Application
+Name=PawnAtlas
+Comment=Play and analyze chess with UCI engines
+Comment[tr]=UCI motorlarıyla satranç oyna ve konumları analiz et
+Exec=pawnatlas
+Icon=applications-games
+Terminal=false
+Categories=Game;BoardGame;

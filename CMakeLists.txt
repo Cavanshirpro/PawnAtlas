@@ -72,3 +72,26 @@ if(BUILD_TESTING)
     add_test(NAME ui COMMAND test_ui "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}")
     set_tests_properties(ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
 endif()
+
+include(GNUInstallDirs)
+install(TARGETS pawnatlas RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES LICENSE README.md DESTINATION ${CMAKE_INSTALL_DOCDIR})
+install(FILES third_party/chess-library/LICENSE
+    DESTINATION ${CMAKE_INSTALL_DOCDIR} RENAME LICENSE.chess-library)
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    install(FILES packaging/io.github.Cavanshirpro.PawnAtlas.desktop
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+    set(CPACK_PACKAGE_NAME pawnatlas)
+    set(CPACK_PACKAGING_INSTALL_PREFIX "/usr")
+    set(CPACK_PACKAGE_VENDOR "Cavanshirpro")
+    set(CPACK_PACKAGE_CONTACT "Cavanshirpro")
+    set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Chess play, analysis, and scenario playback")
+    set(CPACK_PACKAGE_HOMEPAGE_URL "https://github.com/Cavanshirpro/PawnAtlas")
+    set(CPACK_DEBIAN_PACKAGE_SECTION games)
+    set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+    set(CPACK_DEBIAN_PACKAGE_DEPENDS
+        "qt6-qpa-plugins, qml6-module-qtqml-workerscript, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-dialogs, qml6-module-qtquick-layouts, qml6-module-qtquick-templates, qml6-module-qtquick-window, fonts-dejavu-core")
+    set(CPACK_DEBIAN_PACKAGE_RECOMMENDS stockfish)
+    include(CPack)
+endif()

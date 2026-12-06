@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: GPL-3.0-only
+name: Platform build
+on:
+  workflow_call:
+    inputs:
+      package:
+        type: boolean
+        default: false
+      prefix:
+        type: string
+        default: ''
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {target: ubuntu-24.04-amd64, runner: ubuntu-24.04, arch: amd64}
+          - {target: ubuntu-24.04-arm64, runner: ubuntu-24.04-arm, arch: arm64}
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install Qt and packaging tools
+        run: |
+          test "$(dpkg --print-architecture)" = "${{ matrix.arch }}"
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            build-essential cmake ninja-build qt6-base-dev qt6-declarative-dev qt6-tools-dev \
+            qt6-qpa-plugins qml6-module-qtqml-workerscript qml6-module-qtquick \
+            qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts \
+            qml6-module-qtquick-templates qml6-module-qtquick-window fonts-dejavu-core
+      - name: Install Stockfish 19 for tests
+        run: ./scripts/install-stockfish.sh
+      - name: Build and test
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel 2
+          ctest --test-dir build --output-on-failure
+          QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software ./build/pawnatlas --smoke-test
+      - name: Package and check installation
+        if: inputs.package
+        working-directory: build
+        env:
+          PACKAGE_NAME: ${{ inputs.prefix }}-${{ matrix.target }}
+        run: |
+          cpack -G DEB -B ../dist -D "CPACK_PACKAGE_FILE_NAME=$PACKAGE_NAME"
+          sudo apt-get install --no-install-recommends -y "../dist/$PACKAGE_NAME.deb"
+          QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software /usr/bin/pawnatlas --smoke-test
+      - if: inputs.package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: package-${{ matrix.target }}
+          path: dist/${{ inputs.prefix }}-${{ matrix.target }}.deb
+          if-no-files-found: error
