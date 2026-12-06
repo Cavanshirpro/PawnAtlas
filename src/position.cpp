@@ -43,20 +43,32 @@ QString namedPiece(PieceType type)
     }
 }
 
-QString planFor(const Board &before, const Move &move, const QString &san)
+enum Motif {
+    Mate, Safety, PassedPawn, OpenFile, KingActivity, Center, Development,
+    PawnStructure, Capture, Quiet
+};
+
+struct Hint {
+    Motif motif;
+    QString text;
+};
+
+Hint planFor(const Board &before, const Move &move, const QString &san)
 {
     const auto piece = before.at(move.from()).type();
+    const auto side = before.sideToMove();
     const QString target = coordinate(move).mid(2, 2);
+    if (san.endsWith('#'))
+        return {Mate, san + " ile matı tamamlamak."};
     if (move.typeOf() == Move::CASTLING)
-        return san + " ile şahı güvene alıp kaleyi oyuna katmak.";
+        return {Safety, san + " ile şahı güvene alıp kaleyi oyuna katmak."};
     if (move.typeOf() == Move::PROMOTION)
-        return san + " ile geçer piyonu terfi ettirmek.";
+        return {PassedPawn, san + " ile geçer piyonu terfi ettirmek."};
     if (before.at(move.to()) != Piece::NONE || move.typeOf() == Move::ENPASSANT)
-        return san + " ile " + target + " karesindeki taşı alıp konumu değiştirmek.";
+        return {Capture, san + " ile " + target + " karesindeki taşı almak."};
 
     Board after = before;
     after.makeMove(move);
-    const auto side = before.sideToMove();
     const int file = target.at(0).unicode() - 'a';
     if (piece == PieceType::PAWN) {
         const int step = side == Color::WHITE ? 1 : -1;
@@ -69,21 +81,40 @@ QString planFor(const Board &before, const Move &move, const QString &san)
             }
         }
         if (passed)
-            return san + " ile geçer piyonu terfi karesine yaklaştırmak.";
+            return {PassedPawn, san + " ile geçer piyonu terfi karesine yaklaştırmak."};
         if (file >= 2 && file <= 5)
-            return san + " ile merkezde alan kazanmak ve rakibin piyon yapısına baskı kurmak.";
-        return san + " ile " + target.left(1) + " hattındaki piyon yapısını değiştirmek.";
+            return {Center, san + " ile merkezdeki piyon dengesini değiştirmek."};
+        return {PawnStructure, san + " ile " + target.left(1) + " hattındaki piyon yapısını değiştirmek."};
     }
     if (piece == PieceType::ROOK) {
+        if (before.occ().count() == 3)
+            return {Mate, san + " ile rakip şahın alanını kale ile daraltmak."};
         const auto pawns = after.pieces(PieceType::PAWN, Color::WHITE) |
                            after.pieces(PieceType::PAWN, Color::BLACK);
         if (!(pawns & Bitboard(0x0101010101010101ULL << file)))
-            return san + " ile kaleyi açık " + target.left(1) + " hattına yerleştirmek.";
+            return {OpenFile, san + " ile kaleyi açık " + target.left(1) + " hattına yerleştirmek."};
+    }
+    if (piece == PieceType::KING && before.occ().count() <= 8) {
+        if (before.occ().count() == 3 && before.us(side).count() == 1)
+            return {Safety, san + " ile şahı rakibin mat ağına karşı hareketli tutmak."};
+        if (Square::distance(move.to(), before.kingSq(~side)) <
+            Square::distance(move.from(), before.kingSq(~side)))
+            return {KingActivity, san + " ile oyun sonunda şahı rakibe yaklaştırmak."};
     }
     if ((piece == PieceType::KNIGHT || piece == PieceType::BISHOP) &&
         Square::back_rank(move.from(), side))
-        return san + " ile " + namedPiece(piece).toLower() + "i geliştirip " + target + " karesinde etkinleştirmek.";
-    return san + " ile " + namedPiece(piece).toLower() + " için " + target + " karesini kullanmak.";
+        return {Development, san + " ile " + (piece == PieceType::KNIGHT ? "atı" : "fili") + " geliştirip " + target + " karesinde etkinleştirmek."};
+    return {Quiet, san + " ile " + namedPiece(piece).toLower() + " için " + target + " karesini kullanmak."};
+}
+
+QString summarize(const QMap<Motif, QString> &hints)
+{
+    QStringList result;
+    for (auto it = hints.cbegin(); it != hints.cend() && result.size() < 3; ++it) {
+        if (it.key() != Quiet || result.isEmpty())
+            result << it.value();
+    }
+    return result.join(' ');
 }
 }
 
@@ -251,15 +282,16 @@ QVariantMap Position::describe(const EngineLine &line) const
 {
     Board replay = board;
     QStringList san;
-    QStringList plans[2];
+    QMap<Motif, QString> plans[2];
     for (const auto &notation : line.moves.mid(0, 16)) {
         const auto move = legalMove(replay, notation);
         if (move == Move::NO_MOVE)
             break;
         const auto name = QString::fromStdString(uci::moveToSan(replay, move));
         auto &sidePlans = plans[san.size() % 2];
-        if (sidePlans.size() < 3)
-            sidePlans << planFor(replay, move, name);
+        const auto hint = planFor(replay, move, name);
+        if (!sidePlans.contains(hint.motif))
+            sidePlans.insert(hint.motif, hint.text);
         san << name;
         replay.makeMove(move);
     }
@@ -270,5 +302,5 @@ QVariantMap Position::describe(const EngineLine &line) const
         : QLocale(QLocale::Turkish).toString(qAbs(whiteScore) / 100.0, 'f', 2));
     return {{"move", san.value(0)}, {"reply", san.value(1)}, {"line", san.join("  ")},
             {"depth", line.depth}, {"score", score}, {"uci", line.moves.value(0)},
-            {"plan", plans[0].join(' ')}, {"replyPlan", plans[1].join(' ')}};
+            {"plan", summarize(plans[0])}, {"replyPlan", summarize(plans[1])}};
 }

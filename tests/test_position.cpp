@@ -48,6 +48,15 @@ private slots:
         QCOMPARE(position.history().last(), QString("O-O"));
     }
 
+    void analysisFindsLaterPlans()
+    {
+        Position position;
+        const auto card = position.describe({15, 21, false,
+            {"g1f3", "g8f6", "g2g3", "g7g6", "f1g2", "f8g7", "e1g1", "e8g8"}});
+        QVERIFY(card.value("plan").toString().contains("O-O"));
+        QVERIFY(card.value("replyPlan").toString().contains("O-O"));
+    }
+
     void analysisExplainsLine()
     {
         Position position;
