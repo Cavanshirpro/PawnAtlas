@@ -1,0 +1,31 @@
+#pragma once
+
+#include "uci.h"
+
+#include <QVariantMap>
+#include <chess.hpp>
+
+class Position {
+public:
+    Position();
+    bool setup(const QString &cells, bool white, const QString &castling,
+               const QString &enPassant, QString &error);
+    bool play(const QString &uci);
+    QString cells() const;
+    QString fen() const;
+    bool whiteToMove() const;
+    QString command() const;
+    QString status() const;
+    bool finished() const { return board.isGameOver().first != chess::GameResultReason::NONE; }
+    QStringList targets(const QString &from) const;
+    QStringList promotions(const QString &from, const QString &to) const;
+    QStringList history() const { return sanHistory; }
+    QString lastMove() const { return uciHistory.value(uciHistory.size() - 1); }
+    QVariantMap describe(const EngineLine &line) const;
+
+private:
+    QString initialFen;
+    chess::Board board;
+    QStringList uciHistory;
+    QStringList sanHistory;
+};
