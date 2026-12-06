@@ -21,8 +21,13 @@ Studio::Studio(QSettings &settings, const QString &stockfish, QObject *parent)
             saveEngines();
             clearAnalysis();
         }
+        if (analyzing() && searchingOther) {
+            otherNote = message;
+            emit analysisChanged();
+        } else {
+            setMessage(message);
+        }
         job = Job::Idle;
-        setMessage(message);
         emit engineChanged();
     });
 
@@ -55,7 +60,8 @@ QString Studio::activity() const
     switch (job) {
     case Job::Probe: return "Motor bağlanıyor";
     case Job::Reply: return "Motor düşünüyor";
-    case Job::Analysis: return "Konum analiz ediliyor";
+    case Job::Analysis:
+        return (position.whiteToMove() != searchingOther ? "Beyaz" : "Siyah") + QString(" analiz ediliyor");
     default: return {};
     }
 }
@@ -89,6 +95,10 @@ void Studio::resetInteraction()
 void Studio::clearAnalysis()
 {
     cards.clear();
+    otherCards.clear();
+    otherNote.clear();
+    otherPosition.reset();
+    searchingOther = false;
     emit analysisChanged();
 }
 
@@ -129,7 +139,8 @@ void Studio::beginEdit()
 {
     if (editing())
         return;
-    startStudy();
+    cancelSearch();
+    clearAnalysis();
     draft = position.cells();
     mode = Mode::Edit;
     resetInteraction();
@@ -246,8 +257,15 @@ void Studio::analyze(int milliseconds)
     }
     setMessage({});
     clearAnalysis();
+    otherPosition = position.withOtherTurn();
+    if (!otherPosition)
+        otherNote = "Şah tehdit altında. Bu konumda sırayı diğer renge vermek geçersiz.";
+    else if (otherPosition->finished())
+        otherNote = otherPosition->status();
+    analysisTime = qBound(300, milliseconds, 15000);
     job = Job::Analysis;
-    engine.start(enginePath(active), position.command(), 0, 3, qBound(300, milliseconds, 15000));
+    engine.start(enginePath(active), position.command(), 0, 3, analysisTime);
+    emit analysisChanged();
     emit engineChanged();
 }
 
@@ -346,14 +364,32 @@ void Studio::onResult(const QString &bestMove)
         if (position.history().size() == oldHistorySize)
             setMessage("Motor geçerli bir hamle göndermedi.");
     } else if (completed == Job::Analysis) {
-        for (const auto &line : engine.lines()) {
-            const auto card = position.describe(line);
-            if (!card.value("move").toString().isEmpty())
-                cards << card;
-        }
-        if (cards.isEmpty())
-            setMessage("Motor bir devam yolu göndermedi. Daha uzun süreyle tekrar deneyin.");
-        emit analysisChanged();
+        collectAnalysis();
     }
     emit engineChanged();
+}
+
+void Studio::collectAnalysis()
+{
+    const auto &root = searchingOther ? *otherPosition : position;
+    auto &results = searchingOther ? otherCards : cards;
+    for (const auto &line : engine.lines()) {
+        const auto card = root.describe(line);
+        if (!card.value("move").toString().isEmpty())
+            results << card;
+    }
+    if (results.isEmpty()) {
+        const QString message = "Motor bu renk için bir devam yolu göndermedi.";
+        if (searchingOther)
+            otherNote = message;
+        else
+            setMessage(message);
+    }
+
+    if (!searchingOther && otherPosition && otherNote.isEmpty()) {
+        searchingOther = true;
+        job = Job::Analysis;
+        engine.start(enginePath(active), otherPosition->command(), 0, 3, analysisTime);
+    }
+    emit analysisChanged();
 }

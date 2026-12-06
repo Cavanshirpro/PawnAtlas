@@ -56,6 +56,11 @@ private slots:
         studio.analyze(700);
         QTRY_VERIFY(!studio.busy());
         QVERIFY(!studio.variations().isEmpty());
+        QVERIFY(!studio.otherVariations().isEmpty());
+        const auto second = studio.otherVariations().first().toMap();
+        QVERIFY(second.value("winPercent").toDouble() >= 0);
+        QVERIFY(QRegularExpression("^[a-h][1-8]$").match(second.value("to").toString()).hasMatch());
+        QVERIFY(!studio.whiteToMove());
         const auto first = studio.variations().first().toMap();
         QVERIFY(!first.value("move").toString().isEmpty());
         QVERIFY(!first.value("plan").toString().isEmpty());
@@ -64,6 +69,19 @@ private slots:
         studio.playCandidate(first.value("uci").toString());
         QVERIFY(studio.cells() != before);
         QVERIFY(studio.variations().isEmpty());
+        QVERIFY(studio.otherVariations().isEmpty());
+
+        studio.beginEdit();
+        studio.clearDraft(false);
+        studio.clickSquare(4, "k");
+        studio.clickSquare(12, "R");
+        studio.clickSquare(60, "K");
+        QVERIFY(studio.applyDraft(false, "-", "-"));
+        studio.analyze(300);
+        QTRY_VERIFY(!studio.busy());
+        QVERIFY(!studio.variations().isEmpty());
+        QVERIFY(studio.otherVariations().isEmpty());
+        QVERIFY(studio.otherAnalysisNote().contains("şah", Qt::CaseInsensitive));
 
         const QString additional = directory.filePath("second-uci");
         QVERIFY(QFile::copy(engine, additional));

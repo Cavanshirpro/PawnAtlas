@@ -135,6 +135,22 @@ QString Position::fen() const
     return QString::fromStdString(board.getFen());
 }
 
+std::optional<Position> Position::withOtherTurn() const
+{
+    // Flipping the turn in check would let the new side capture the checked king.
+    if (board.inCheck())
+        return std::nullopt;
+
+    auto fields = fen().split(' ');
+    fields[1] = whiteToMove() ? "b" : "w";
+    fields[3] = "-";
+    Position result;
+    result.initialFen = fields.join(' ');
+    if (!result.board.setFen(result.initialFen.toStdString()))
+        return std::nullopt;
+    return result;
+}
+
 bool Position::whiteToMove() const
 {
     return board.sideToMove() == Color::WHITE;
@@ -308,7 +324,13 @@ QVariantMap Position::describe(const EngineLine &line) const
     const QString score = sign + (line.mate
         ? QString("M%1").arg(qAbs(whiteScore))
         : QLocale(QLocale::Turkish).toString(qAbs(whiteScore) / 100.0, 'f', 2));
-    return {{"move", san.value(0)}, {"reply", san.value(1)}, {"line", san.join("  ")},
-            {"depth", line.depth}, {"score", score}, {"uci", line.moves.value(0)},
+    const auto firstMove = line.moves.value(0);
+    const double winPercent = line.winPermille < 0 ? -1.0 : line.winPermille / 10.0;
+    const QString winLabel = line.winPermille < 0 ? QString()
+        : "%" + QLocale(QLocale::Turkish).toString(winPercent, 'f', line.winPermille % 10 ? 1 : 0);
+    return {{"from", firstMove.left(2)}, {"to", firstMove.mid(2, 2)},
+            {"winPercent", winPercent}, {"winLabel", winLabel},
+            {"move", san.value(0)}, {"reply", san.value(1)}, {"line", san.join("  ")},
+            {"depth", line.depth}, {"score", score}, {"uci", firstMove},
             {"plan", summarize(plans[0])}, {"replyPlan", summarize(plans[1])}};
 }

@@ -21,6 +21,9 @@ class Studio : public QObject {
     Q_PROPERTY(QStringList history READ history NOTIFY boardChanged)
     Q_PROPERTY(QStringList promotionChoices READ promotionChoices NOTIFY boardChanged)
     Q_PROPERTY(QVariantList variations READ variations NOTIFY analysisChanged)
+    Q_PROPERTY(QVariantList otherVariations READ otherVariations NOTIFY analysisChanged)
+    Q_PROPERTY(QString otherAnalysisNote READ otherAnalysisNote NOTIFY analysisChanged)
+    Q_PROPERTY(bool analyzing READ analyzing NOTIFY engineChanged)
     Q_PROPERTY(QVariantList engines READ engines NOTIFY engineChanged)
     Q_PROPERTY(int engineIndex READ engineIndex NOTIFY engineChanged)
     Q_PROPERTY(int eloMin READ eloMin NOTIFY engineChanged)
@@ -47,6 +50,9 @@ public:
     QStringList history() const { return position.history(); }
     QStringList promotionChoices() const { return promotionOptions; }
     QVariantList variations() const { return cards; }
+    QVariantList otherVariations() const { return otherCards; }
+    QString otherAnalysisNote() const { return otherNote; }
+    bool analyzing() const { return job == Job::Analysis; }
     QVariantList engines() const { return engineList; }
     int engineIndex() const { return active; }
     int eloMin() const { return minimum; }
@@ -93,6 +99,7 @@ private:
     void probe(const QString &path, int index);
     void saveEngines();
     void onResult(const QString &bestMove);
+    void collectAnalysis();
 
     QSettings &settings;
     Position position;
@@ -103,6 +110,11 @@ private:
     QString pendingMove;
     QStringList promotionOptions;
     QVariantList cards;
+    QVariantList otherCards;
+    QString otherNote;
+    std::optional<Position> otherPosition;
+    bool searchingOther = false;
+    int analysisTime = 0;
     QVariantList engineList;
     int active = -1;
     int strength = 0;

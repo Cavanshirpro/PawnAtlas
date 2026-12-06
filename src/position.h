@@ -4,6 +4,7 @@
 
 #include <QVariantMap>
 #include <chess.hpp>
+#include <optional>
 
 class Position {
 public:
@@ -13,6 +14,7 @@ public:
     bool play(const QString &uci);
     QString cells() const;
     QString fen() const;
+    std::optional<Position> withOtherTurn() const;
     bool whiteToMove() const;
     QString command() const;
     QString status() const;
