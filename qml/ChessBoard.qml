@@ -1,0 +1,122 @@
+import QtQuick
+import QtQuick.Controls
+
+Item {
+    id: board
+    required property string cells
+    required property string selected
+    required property string lastMove
+    required property var targets
+    property bool flipped: false
+    signal squareClicked(int index)
+
+    readonly property int edge: 22
+    readonly property int cellSize: Math.floor((Math.min(width, height) - edge * 2) / 8)
+    readonly property int gridSize: cellSize * 8
+    readonly property string files: flipped ? "hgfedcba" : "abcdefgh"
+
+    Rectangle {
+        anchors.centerIn: parent
+        width: board.gridSize + board.edge * 2
+        height: width
+        color: "#202823"
+        border.color: "#37463b"
+        radius: 9
+
+        Grid {
+            id: squares
+            anchors.centerIn: parent
+            width: board.gridSize
+            height: width
+            columns: 8
+
+            Repeater {
+                model: 64
+                delegate: Rectangle {
+                    id: tile
+                    required property int index
+                    readonly property int boardIndex: board.flipped ? 63 - index : index
+                    readonly property string coordinate: "abcdefgh"[boardIndex % 8] + (8 - Math.floor(boardIndex / 8))
+                    readonly property string piece: board.cells.charAt(boardIndex)
+                    readonly property bool light: (Math.floor(index / 8) + index % 8) % 2 === 0
+                    readonly property bool chosen: coordinate === board.selected
+                    readonly property bool recent: coordinate === board.lastMove.slice(0, 2)
+                                                  || coordinate === board.lastMove.slice(2, 4)
+                    readonly property bool target: board.targets.indexOf(coordinate) >= 0
+
+                    objectName: "square_" + coordinate
+                    width: board.cellSize
+                    height: width
+                    color: chosen ? "#d6a64c" : recent ? (light ? "#e4bb70" : "#b98947")
+                                                  : (light ? "#e5d2ac" : "#788974")
+
+                    PieceGlyph {
+                        anchors.fill: parent
+                        piece: tile.piece
+                        size: tile.width * 0.77
+                    }
+
+                    Rectangle {
+                        anchors.centerIn: parent
+                        visible: tile.target
+                        width: tile.piece === "-" ? tile.width * 0.25 : tile.width - 6
+                        height: width
+                        radius: width / 2
+                        color: tile.piece === "-" ? "#66414b39" : "transparent"
+                        border.width: tile.piece === "-" ? 0 : 3
+                        border.color: "#705040"
+                    }
+
+                    AbstractButton {
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        Accessible.name: tile.coordinate
+                        Accessible.description: tile.piece === "-" ? "Boş"
+                            : (tile.piece === tile.piece.toUpperCase() ? "Beyaz " : "Siyah ")
+                              + ({k: "şah", q: "vezir", r: "kale", b: "fil", n: "at", p: "piyon"})[tile.piece.toLowerCase()]
+                        onClicked: board.squareClicked(tile.boardIndex)
+                        background: Rectangle {
+                            color: parent.hovered ? "#22fff7e5" : "transparent"
+                            border.color: "#fff0d8"
+                            border.width: parent.visualFocus ? 2 : 0
+                        }
+                    }
+                }
+            }
+        }
+
+        Repeater {
+            model: 8
+            delegate: Label {
+                required property int index
+                x: squares.x + index * board.cellSize
+                y: squares.y + squares.height
+                width: board.cellSize
+                height: board.edge
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                text: board.files[index]
+                color: "#b4bfb0"
+                font.pixelSize: 11
+                font.family: "monospace"
+            }
+        }
+
+        Repeater {
+            model: 8
+            delegate: Label {
+                required property int index
+                x: 0
+                y: squares.y + index * board.cellSize
+                width: board.edge
+                height: board.cellSize
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                text: board.flipped ? index + 1 : 8 - index
+                color: "#b4bfb0"
+                font.pixelSize: 11
+                font.family: "monospace"
+            }
+        }
+    }
+}

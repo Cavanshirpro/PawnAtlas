@@ -5,6 +5,9 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(Qt6 6.5 REQUIRED COMPONENTS Core Quick QuickControls2)
 qt_standard_project_setup(REQUIRES 6.5)
+if(COMMAND qt_policy AND Qt6_VERSION VERSION_GREATER_EQUAL 6.8)
+    qt_policy(SET QTP0004 NEW)
+endif()
 
 add_library(uci STATIC src/uci.cpp src/uci.h)
 target_link_libraries(uci PUBLIC Qt6::Core)
@@ -34,4 +37,19 @@ if(BUILD_TESTING)
     add_executable(test_studio tests/test_studio.cpp)
     target_link_libraries(test_studio PRIVATE studio Qt6::Test)
     add_test(NAME studio COMMAND test_studio "${CMAKE_CURRENT_SOURCE_DIR}/engines/stockfish")
+endif()
+
+qt_add_executable(piyon-atlas src/main.cpp)
+qt_add_qml_module(piyon-atlas
+    URI PiyonAtlas
+    QML_FILES qml/Main.qml qml/ChessBoard.qml qml/PieceGlyph.qml qml/AtlasButton.qml
+)
+target_link_libraries(piyon-atlas PRIVATE studio Qt6::Quick Qt6::QuickControls2)
+target_compile_definitions(piyon-atlas PRIVATE PIYON_ATLAS_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+
+if(BUILD_TESTING)
+    add_executable(test_ui tests/test_ui.cpp)
+    target_link_libraries(test_ui PRIVATE studio Qt6::Test Qt6::Quick Qt6::QuickControls2)
+    add_test(NAME ui COMMAND test_ui "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}")
+    set_tests_properties(ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
 endif()
