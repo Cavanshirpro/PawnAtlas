@@ -161,6 +161,14 @@ bool Position::setup(const QString &cells, bool white, const QString &castling,
         });
         if (count > 16)
             return reject("Bir renkte en fazla 16 taş olabilir.");
+        const QString pieces = pawn.isUpper() ? "NBRQ" : "nbrq";
+        int promoted = 0;
+        for (const QChar piece : pieces) {
+            const qsizetype startingCount = piece.toLower() == 'q' ? 1 : 2;
+            promoted += qMax<qsizetype>(0, cells.count(piece) - startingCount);
+        }
+        if (promoted > 8 - cells.count(pawn))
+            return reject("Fazladan taşlar için yeterli piyon terfisi mümkün değil.");
     }
 
     if (!rightsPattern.match(castling).hasMatch())
