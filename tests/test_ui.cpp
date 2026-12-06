@@ -54,7 +54,15 @@ private slots:
         QVERIFY(window);
         QVERIFY(QTest::qWaitForWindowExposed(window));
         QTRY_VERIFY(!studio.busy());
-        QTRY_VERIFY(window->grabWindow().save(QDir(build).filePath("game-preview.png")));
+        auto *fullStrength = findItem(window->contentItem(), "fullStrength");
+        QVERIFY(fullStrength);
+        QVERIFY(!fullStrength->property("checked").toBool());
+        click(window, "fullStrength");
+        QTRY_COMPARE(studio.elo(), 0);
+        click(window, "fullStrength");
+        QTRY_VERIFY(studio.elo() >= studio.eloMin());
+        QTest::qWait(250); // Let the Material check animation settle for the preview.
+        QVERIFY(window->grabWindow().save(QDir(build).filePath("game-preview.png")));
 
         click(window, "square_e2");
         QCOMPARE(studio.selected(), QString("e2"));
