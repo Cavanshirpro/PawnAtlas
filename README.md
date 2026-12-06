@@ -7,7 +7,7 @@ PawnAtlas is an offline chess desktop app built with C++20, Qt 6, QML, and Qt Qu
 Download the [latest release](https://github.com/Cavanshirpro/PawnAtlas/releases/latest). On Ubuntu 24.04, use the `.deb` for AMD64 or ARM64.
 
 ```sh
-sudo apt install ./pawnatlas-v1.0.0-ubuntu-24.04-amd64.deb
+sudo apt install ./pawnatlas-v0.1.0-ubuntu-24.04-amd64.deb
 pawnatlas
 ```
 
