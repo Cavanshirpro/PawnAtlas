@@ -13,6 +13,7 @@ ColumnLayout {
         : ["#d4b5ff", "#f6df87", "#ff9ec8"]
     property bool whiteSelected: true
     property int selectedIndex: 0
+    property string observedFen: ""
     property bool showMatchSettings: false
     readonly property bool actualTurn: whiteSelected === studio.whiteToMove
     readonly property var variations: actualTurn ? studio.variations : studio.otherVariations
@@ -26,6 +27,17 @@ ColumnLayout {
         if (visible && studio && studio.variations.length === 0) {
             whiteSelected = studio.whiteToMove
             selectedIndex = 0
+        }
+    }
+
+    Connections {
+        target: panel.studio
+        function onBoardChanged() {
+            if (panel.observedFen !== panel.studio.fen) {
+                panel.observedFen = panel.studio.fen
+                panel.whiteSelected = panel.studio.whiteToMove
+                panel.selectedIndex = 0
+            }
         }
     }
 
@@ -45,6 +57,14 @@ ColumnLayout {
         }
     }
 
+    Switch {
+        objectName: "liveAnalysis"
+        Layout.fillWidth: true
+        text: qsTr("Live analysis")
+        checked: panel.studio.liveAnalysis
+        onToggled: panel.studio.liveAnalysis = checked
+    }
+
     RowLayout {
         Layout.fillWidth: true
         ComboBox {
@@ -53,8 +73,9 @@ ColumnLayout {
             model: [qsTr("1 second"), qsTr("3 seconds"), qsTr("8 seconds")]
             ToolTip.visible: hovered
             ToolTip.text: qsTr("Search time per side")
-            currentIndex: 1
-            enabled: !panel.studio.analyzing
+            currentIndex: [1000, 3000, 8000].indexOf(panel.studio.liveAnalysisTime)
+            enabled: !panel.studio.analyzing || panel.studio.liveAnalysis
+            onActivated: index => panel.studio.liveAnalysisTime = [1000, 3000, 8000][index]
         }
         AtlasButton {
             objectName: "analyze"
