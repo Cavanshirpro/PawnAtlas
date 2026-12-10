@@ -107,8 +107,10 @@ private slots:
         QVERIFY(window->grabWindow().save(QDir(build).filePath("editor-preview.png")));
         click(window, "applyPosition");
         QTRY_VERIFY_WITH_TIMEOUT(!studio.editing(), 1000);
-        click(window, "analyze");
-        QTRY_VERIFY_WITH_TIMEOUT(!studio.busy(), 9000);
+        QTRY_VERIFY_WITH_TIMEOUT(!studio.variations().isEmpty() && !studio.otherVariations().isEmpty() && !studio.busy(), 9000);
+        // Keep the remaining scenario and manual controls deterministic.
+        click(window, "liveAnalysis");
+        QVERIFY(!studio.liveAnalysis());
         QVERIFY(!studio.variations().isEmpty());
         QVERIFY(!studio.otherVariations().isEmpty());
         const auto white = studio.variations().first().toMap();
