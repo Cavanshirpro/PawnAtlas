@@ -6,6 +6,10 @@
     <context>
         <name>AnalysisPanel</name>
         <message>
+            <source>Live analysis</source>
+            <translation>Canlı analiz</translation>
+        </message>
+        <message>
             <source>Position analysis</source>
             <translation>Konum analizi</translation>
         </message>
