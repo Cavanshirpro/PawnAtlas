@@ -18,6 +18,17 @@ QString coordinate(int index)
 Studio::Studio(QSettings &settings, const QString &stockfish, QObject *parent)
     : QObject(parent), settings(settings)
 {
+    liveEnabled = settings.value("analysis/live", true).toBool();
+    const int savedTime = settings.value("analysis/time", 1000).toInt();
+    liveTime = savedTime == 3000 || savedTime == 8000 ? savedTime : 1000;
+    liveTimer.setSingleShot(true);
+    liveTimer.setInterval(250);
+    connect(&liveTimer, &QTimer::timeout, this, [this] {
+        if (canAnalyzeLive() && !busy() && liveKey() != attemptedLiveKey)
+            analyze(liveTime);
+    });
+    connect(this, &Studio::boardChanged, this, &Studio::syncLiveAnalysis);
+    connect(this, &Studio::engineChanged, this, &Studio::syncLiveAnalysis);
     setLanguage(settings.value("language", "en").toString());
     connect(&engine, &Uci::completed, this, &Studio::onResult);
     connect(&engine, &Uci::failed, this, [this](const QString &message) {
@@ -151,6 +162,8 @@ void Studio::cancelSearch()
     if (job != Job::Reply && job != Job::Analysis && job != Job::Match)
         return;
     const bool wasMatch = job == Job::Match;
+    if (job == Job::Analysis)
+        attemptedLiveKey.clear();
     engine.cancel();
     job = Job::Idle;
     emit engineChanged();
@@ -444,14 +457,79 @@ void Studio::requestReply()
     emit engineChanged();
 }
 
+bool Studio::canAnalyzeLive() const
+{
+    return liveEnabled && mode == Mode::Study && !reviewing() &&
+           !scenarioOpen() && !finished() && pendingMove.isEmpty() && active >= 0;
+}
+
+QString Studio::liveKey() const
+{
+    return enginePath(active) + QChar('\n') + position.command() + QChar('\n') + QString::number(liveTime);
+}
+
+void Studio::syncLiveAnalysis()
+{
+    if (!canAnalyzeLive()) {
+        liveTimer.stop();
+        queuedLiveKey.clear();
+        if (mode != Mode::Study || active < 0)
+            attemptedLiveKey.clear();
+        if (liveEnabled && analyzing())
+            cancelSearch();
+        return;
+    }
+    const QString key = liveKey();
+    if (busy() || key == attemptedLiveKey) {
+        liveTimer.stop();
+        queuedLiveKey.clear();
+        return;
+    }
+    if (!liveTimer.isActive() || queuedLiveKey != key) {
+        queuedLiveKey = key;
+        liveTimer.start();
+    }
+}
+
+void Studio::setLiveAnalysis(bool enabled)
+{
+    if (liveEnabled == enabled)
+        return;
+    liveEnabled = enabled;
+    settings.setValue("analysis/live", enabled);
+    attemptedLiveKey.clear();
+    if (!enabled && analyzing())
+        cancelSearch();
+    emit liveAnalysisChanged();
+    syncLiveAnalysis();
+}
+
+void Studio::setLiveAnalysisTime(int milliseconds)
+{
+    if (milliseconds != 1000 && milliseconds != 3000 && milliseconds != 8000)
+        return;
+    if (liveTime == milliseconds)
+        return;
+    liveTime = milliseconds;
+    settings.setValue("analysis/time", liveTime);
+    attemptedLiveKey.clear();
+    if (liveEnabled && analyzing())
+        cancelSearch();
+    emit liveAnalysisChanged();
+    syncLiveAnalysis();
+}
+
 void Studio::analyze(int milliseconds)
 {
-    if (mode != Mode::Study || reviewing() || scenarioOpen() || finished() || busy())
+    if (mode != Mode::Study || reviewing() || scenarioOpen() || finished() || busy() || !pendingMove.isEmpty())
         return;
     if (active < 0) {
         setMessage(tr("Select a UCI engine."));
         return;
     }
+    liveTimer.stop();
+    queuedLiveKey.clear();
+    attemptedLiveKey = liveKey();
     setMessage({});
     clearAnalysis();
     otherPosition = position.withOtherTurn();
@@ -468,7 +546,9 @@ void Studio::analyze(int milliseconds)
 
 void Studio::stopAnalysis()
 {
-    if (job == Job::Analysis)
+    if (liveEnabled)
+        setLiveAnalysis(false);
+    else if (job == Job::Analysis)
         cancelSearch();
 }
 
@@ -507,6 +587,7 @@ void Studio::probe(const QString &path, int index)
 {
     setMessage({});
     job = Job::Probe;
+    attemptedLiveKey.clear();
     probePath = path;
     probeIndex = index;
     engine.start(path);
