@@ -31,6 +31,7 @@ The optional Stockfish installer downloads the official Stockfish 19 release on 
 
 - **Play** lets you choose a color and set the engine's Elo, if supported. To add another engine, select **Add** and choose its UCI executable.
 - **Analyze → Set up board** lets you place pieces and choose the side to move, castling rights, and an optional en passant square.
+- **Live analysis** is enabled by default in Analyze. It automatically searches the new position after a move or board setup, waits briefly for changes to settle, and does not repeat a finished search for an unchanged position. Turn it off to use manual analysis. The search time and live preference are saved locally; analysis pauses outside the study board.
 - **Analyze both sides** searches the current position from each side where legal. Each candidate has matching markers on the origin and destination squares. When the engine supplies WDL data, the destination marker estimates that side's chance of winning under the engine's model. Stockfish's model is based on equally matched self-play.
 - Select a candidate to see a likely reply and plans for both sides. **Watch variation** replays the full line. Use the move strip, arrows, or scenario slider to browse individual moves.
 - **Set Elo → Start match** lets you assign each side its own Elo and play out a match from the board or a selected move. Candidate searches run at full engine strength.
