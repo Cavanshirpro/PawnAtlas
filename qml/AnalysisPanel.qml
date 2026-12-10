@@ -8,11 +8,24 @@ import QtQuick.Layouts
 ColumnLayout {
     id: panel
     required property var studio
-    readonly property var suggestionColors: whiteSelected
-        ? ["#89e39b", "#77d9f1", "#ffae80"]
-        : ["#d4b5ff", "#f6df87", "#ff9ec8"]
+    readonly property var whiteColors: ["#89e39b", "#77d9f1", "#ffae80"]
+    readonly property var blackColors: ["#d4b5ff", "#f6df87", "#ff9ec8"]
+    readonly property var whiteVariations: studio.whiteToMove ? studio.variations : studio.otherVariations
+    readonly property var blackVariations: studio.whiteToMove ? studio.otherVariations : studio.variations
+    readonly property var boardSuggestions: Array.from(whiteVariations).concat(Array.from(blackVariations))
+    readonly property var suggestionColors: whiteColors.slice(0, whiteVariations.length)
+        .concat(blackColors.slice(0, blackVariations.length))
+    readonly property int boardSelectedIndex: whiteSelected ? selectedIndex : whiteVariations.length + selectedIndex
+
+    function selectBoardSuggestion(index) {
+        if (index < 0 || index >= boardSuggestions.length)
+            return
+        whiteSelected = index < whiteVariations.length
+        selectedIndex = whiteSelected ? index : index - whiteVariations.length
+    }
     property bool whiteSelected: true
     property int selectedIndex: 0
+    property string observedFen: ""
     property bool showMatchSettings: false
     readonly property bool actualTurn: whiteSelected === studio.whiteToMove
     readonly property var variations: actualTurn ? studio.variations : studio.otherVariations
@@ -26,6 +39,17 @@ ColumnLayout {
         if (visible && studio && studio.variations.length === 0) {
             whiteSelected = studio.whiteToMove
             selectedIndex = 0
+        }
+    }
+
+    Connections {
+        target: panel.studio
+        function onBoardChanged() {
+            if (panel.observedFen !== panel.studio.fen) {
+                panel.observedFen = panel.studio.fen
+                panel.whiteSelected = panel.studio.whiteToMove
+                panel.selectedIndex = 0
+            }
         }
     }
 
@@ -45,6 +69,14 @@ ColumnLayout {
         }
     }
 
+    Switch {
+        objectName: "liveAnalysis"
+        Layout.fillWidth: true
+        text: qsTr("Live analysis")
+        checked: panel.studio.liveAnalysis
+        onToggled: panel.studio.liveAnalysis = checked
+    }
+
     RowLayout {
         Layout.fillWidth: true
         ComboBox {
@@ -53,8 +85,9 @@ ColumnLayout {
             model: [qsTr("1 second"), qsTr("3 seconds"), qsTr("8 seconds")]
             ToolTip.visible: hovered
             ToolTip.text: qsTr("Search time per side")
-            currentIndex: 1
-            enabled: !panel.studio.analyzing
+            currentIndex: [1000, 3000, 8000].indexOf(panel.studio.liveAnalysisTime)
+            enabled: !panel.studio.analyzing || panel.studio.liveAnalysis
+            onActivated: index => panel.studio.liveAnalysisTime = [1000, 3000, 8000][index]
         }
         AtlasButton {
             objectName: "analyze"
@@ -150,19 +183,97 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
+        spacing: 8
         Repeater {
             model: [true, false]
-            delegate: AtlasButton {
+            delegate: ColumnLayout {
+                id: side
                 required property var modelData
                 readonly property bool isWhite: modelData
-                objectName: isWhite ? "whiteAnalysis" : "blackAnalysis"
+                readonly property var lines: isWhite ? panel.whiteVariations : panel.blackVariations
+                readonly property var colors: isWhite ? panel.whiteColors : panel.blackColors
+                readonly property bool actual: isWhite === panel.studio.whiteToMove
                 Layout.fillWidth: true
-                text: isWhite ? qsTr("White") : qsTr("Black")
-                highlighted: panel.whiteSelected === isWhite
-                Accessible.description: highlighted ? qsTr("Selected side") : ""
-                onClicked: {
-                    panel.whiteSelected = isWhite
-                    panel.selectedIndex = 0
+                Layout.preferredWidth: 1
+                Layout.alignment: Qt.AlignTop
+                spacing: 5
+
+                AtlasButton {
+                    objectName: side.isWhite ? "whiteAnalysis" : "blackAnalysis"
+                    Layout.fillWidth: true
+                    text: side.isWhite ? qsTr("White") : qsTr("Black")
+                    highlighted: panel.whiteSelected === side.isWhite
+                    Accessible.description: highlighted ? qsTr("Selected side") : ""
+                    onClicked: {
+                        panel.whiteSelected = side.isWhite
+                        panel.selectedIndex = 0
+                    }
+                }
+                Label {
+                    Layout.fillWidth: true
+                    text: side.actual ? qsTr("Side to move") : qsTr("If this side moved")
+                    color: panel.muted
+                    font.pixelSize: 11
+                    wrapMode: Text.WordWrap
+                }
+                Label {
+                    Layout.fillWidth: true
+                    visible: side.lines.length === 0
+                    text: !side.actual && panel.studio.otherAnalysisNote
+                        ? panel.studio.otherAnalysisNote
+                        : panel.studio.analyzing ? qsTr("Waiting for this side.")
+                        : panel.studio.finished ? panel.studio.status
+                        : qsTr("Candidate moves will appear here.")
+                    color: panel.muted
+                    font.pixelSize: 12
+                    wrapMode: Text.WordWrap
+                }
+                Repeater {
+                    model: side.lines
+                    delegate: AbstractButton {
+                        id: candidate
+                        required property var modelData
+                        required property int index
+                        readonly property bool active: panel.whiteSelected === side.isWhite && index === panel.selectedIndex
+                        readonly property color lineColor: side.colors[index]
+                        objectName: (side.isWhite ? "whiteCandidate_" : "blackCandidate_") + index
+                        Layout.fillWidth: true
+                        implicitHeight: 40
+                        leftPadding: 7
+                        rightPadding: 7
+                        hoverEnabled: true
+                        Accessible.name: modelData.move + (modelData.winLabel ? qsTr(", estimated win chance ") + modelData.winLabel : "")
+                        onClicked: {
+                            panel.whiteSelected = side.isWhite
+                            panel.selectedIndex = index
+                        }
+                        background: Rectangle {
+                            radius: 7
+                            color: candidate.active || candidate.hovered ? "#24364a" : "#1b2a3d"
+                            border.color: candidate.active || candidate.visualFocus ? candidate.lineColor : "#33445b"
+                        }
+                        contentItem: RowLayout {
+                            spacing: 4
+                            Rectangle {
+                                width: 8
+                                height: width
+                                radius: width / 2
+                                color: candidate.lineColor
+                            }
+                            Label {
+                                Layout.fillWidth: true
+                                text: candidate.modelData.move
+                                font.weight: Font.DemiBold
+                                elide: Text.ElideRight
+                            }
+                            Label {
+                                text: candidate.modelData.winLabel || qsTr("No WDL")
+                                color: candidate.lineColor
+                                font.weight: Font.DemiBold
+                                font.pixelSize: 12
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -172,9 +283,10 @@ ColumnLayout {
         Layout.fillWidth: true
         Label {
             Layout.fillWidth: true
-            text: panel.actualTurn ? qsTr("Side to move") : qsTr("If this side moved")
+            text: qsTr("Both sides shown on board")
             color: panel.muted
             font.pixelSize: 12
+            wrapMode: Text.WordWrap
         }
         AtlasButton {
             objectName: "watchVariation"
@@ -182,64 +294,6 @@ ColumnLayout {
             visible: panel.selectedLine !== null
             enabled: !panel.studio.busy && !panel.studio.reviewing
             onClicked: panel.studio.watchVariation(panel.whiteSelected, panel.selectedIndex)
-        }
-    }
-
-    Label {
-        Layout.fillWidth: true
-        visible: panel.variations.length === 0
-        text: !panel.actualTurn && panel.studio.otherAnalysisNote
-            ? panel.studio.otherAnalysisNote
-            : panel.studio.analyzing ? qsTr("Waiting for this side.")
-            : panel.studio.finished ? panel.studio.status
-            : qsTr("Candidate moves will appear here.")
-        color: panel.muted
-        wrapMode: Text.WordWrap
-    }
-
-    Repeater {
-        model: panel.variations
-        delegate: AbstractButton {
-            id: candidate
-            required property var modelData
-            required property int index
-            readonly property bool active: index === panel.selectedIndex
-            readonly property color lineColor: panel.suggestionColors[index]
-            objectName: "candidate_" + index
-            Layout.fillWidth: true
-            implicitHeight: 45
-            leftPadding: 10
-            rightPadding: 10
-            hoverEnabled: true
-            Accessible.name: modelData.move + (modelData.winLabel ? qsTr(", estimated win chance ") + modelData.winLabel : "")
-            onClicked: panel.selectedIndex = index
-            background: Rectangle {
-                radius: 7
-                color: candidate.active || candidate.hovered ? "#24364a" : "#1b2a3d"
-                border.color: candidate.active || candidate.visualFocus ? candidate.lineColor : "#33445b"
-            }
-            contentItem: RowLayout {
-                spacing: 8
-                Rectangle {
-                    width: 9
-                    height: width
-                    radius: width / 2
-                    color: candidate.lineColor
-                }
-                Label { text: candidate.modelData.move; font.weight: Font.DemiBold }
-                Label {
-                    Layout.fillWidth: true
-                    text: candidate.modelData.from + " → " + candidate.modelData.to
-                    color: panel.muted
-                    font.pixelSize: 12
-                }
-                Label {
-                    text: candidate.modelData.winLabel ? qsTr("Win ") + candidate.modelData.winLabel : qsTr("No WDL")
-                    color: candidate.lineColor
-                    font.weight: Font.DemiBold
-                    font.pixelSize: 12
-                }
-            }
         }
     }
 
@@ -310,7 +364,7 @@ ColumnLayout {
 
     Label {
         Layout.fillWidth: true
-        visible: panel.variations.some(line => line.winLabel !== "")
+        visible: panel.boardSuggestions.some(line => line.winLabel !== "")
         text: qsTr("Win chances use the engine’s model for equally matched play.")
         color: panel.muted
         font.pixelSize: 12

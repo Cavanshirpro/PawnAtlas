@@ -107,20 +107,26 @@ private slots:
         QVERIFY(window->grabWindow().save(QDir(build).filePath("editor-preview.png")));
         click(window, "applyPosition");
         QTRY_VERIFY_WITH_TIMEOUT(!studio.editing(), 1000);
-        click(window, "analyze");
-        QTRY_VERIFY_WITH_TIMEOUT(!studio.busy(), 9000);
+        QTRY_VERIFY_WITH_TIMEOUT(!studio.variations().isEmpty() && !studio.otherVariations().isEmpty() && !studio.busy(), 9000);
+        // Keep the remaining scenario and manual controls deterministic.
+        click(window, "liveAnalysis");
+        QVERIFY(!studio.liveAnalysis());
         QVERIFY(!studio.variations().isEmpty());
         QVERIFY(!studio.otherVariations().isEmpty());
         const auto white = studio.variations().first().toMap();
         const auto black = studio.otherVariations().first().toMap();
         const auto root = window->contentItem();
         const QString whiteSource = "suggestion_from_" + white.value("from").toString() + "_0";
-        const QString blackSource = "suggestion_from_" + black.value("from").toString() + "_0";
-        const QString blackEstimate = "suggestion_win_" + black.value("to").toString() + "_0";
+        const QString blackIndex = QString::number(studio.variations().size());
+        const QString blackSource = "suggestion_from_" + black.value("from").toString() + "_" + blackIndex;
+        const QString blackEstimate = "suggestion_win_" + black.value("to").toString() + "_" + blackIndex;
 
         QTRY_VERIFY(findItem(root, whiteSource));
+        QTRY_VERIFY(findItem(root, blackSource));
+        QTRY_VERIFY(findItem(root, "whiteCandidate_0"));
+        QTRY_VERIFY(findItem(root, "blackCandidate_0"));
         click(window, "blackAnalysis");
-        QTRY_VERIFY(!findItem(root, whiteSource));
+        QTRY_VERIFY(findItem(root, whiteSource));
         QTRY_VERIFY(findItem(root, blackSource));
         auto *estimate = findItem(root, blackEstimate);
         QVERIFY(estimate && estimate->isVisible());

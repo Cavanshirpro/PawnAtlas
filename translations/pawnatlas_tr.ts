@@ -6,6 +6,14 @@
     <context>
         <name>AnalysisPanel</name>
         <message>
+            <source>Both sides shown on board</source>
+            <translation>İki renk de tahtada gösteriliyor</translation>
+        </message>
+        <message>
+            <source>Live analysis</source>
+            <translation>Canlı analiz</translation>
+        </message>
+        <message>
             <source>Position analysis</source>
             <translation>Konum analizi</translation>
         </message>

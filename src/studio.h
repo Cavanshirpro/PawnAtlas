@@ -39,6 +39,8 @@ class Studio : public QObject {
     Q_PROPERTY(QVariantList otherVariations READ otherVariations NOTIFY analysisChanged)
     Q_PROPERTY(QString otherAnalysisNote READ otherAnalysisNote NOTIFY analysisChanged)
     Q_PROPERTY(bool analyzing READ analyzing NOTIFY engineChanged)
+    Q_PROPERTY(bool liveAnalysis READ liveAnalysis WRITE setLiveAnalysis NOTIFY liveAnalysisChanged)
+    Q_PROPERTY(int liveAnalysisTime READ liveAnalysisTime WRITE setLiveAnalysisTime NOTIFY liveAnalysisChanged)
     Q_PROPERTY(QVariantList engines READ engines NOTIFY engineChanged)
     Q_PROPERTY(int engineIndex READ engineIndex NOTIFY engineChanged)
     Q_PROPERTY(int eloMin READ eloMin NOTIFY engineChanged)
@@ -78,6 +80,10 @@ public:
     QVariantList otherVariations() const { return otherCards; }
     QString otherAnalysisNote() const { return otherNote; }
     bool analyzing() const { return job == Job::Analysis; }
+    bool liveAnalysis() const { return liveEnabled; }
+    int liveAnalysisTime() const { return liveTime; }
+    void setLiveAnalysis(bool enabled);
+    void setLiveAnalysisTime(int milliseconds);
     QVariantList engines() const { return engineList; }
     int engineIndex() const { return active; }
     int eloMin() const { return minimum; }
@@ -117,6 +123,7 @@ signals:
     void languageChanged();
     void boardChanged();
     void analysisChanged();
+    void liveAnalysisChanged();
     void playbackChanged();
     void engineChanged();
     void messageChanged();
@@ -130,6 +137,9 @@ private:
     void playMove(const QString &move);
     void clearAnalysis();
     void cancelSearch();
+    void syncLiveAnalysis();
+    bool canAnalyzeLive() const;
+    QString liveKey() const;
     QString enginePath(int index) const;
     void probe(const QString &path, int index);
     void saveEngines();
@@ -149,6 +159,11 @@ private:
     std::optional<Position> viewed;
     std::optional<Position> scenario;
     QTimer replayTimer;
+    QTimer liveTimer;
+    bool liveEnabled = true;
+    int liveTime = 1000;
+    QString attemptedLiveKey;
+    QString queuedLiveKey;
     bool engineMatch = false;
     Mode mode = Mode::Game;
     bool playerWhite = true;
