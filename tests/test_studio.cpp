@@ -77,6 +77,59 @@ done
         QCOMPARE(store.value("scenario/blackElo").toInt(), 1780);
     }
 
+    void liveAnalysisFollowsPosition()
+    {
+        QTemporaryDir directory;
+        QFile fixture(directory.filePath("live-uci-fixture"));
+        QVERIFY(fixture.open(QIODevice::WriteOnly));
+        QVERIFY(fixture.write(R"UCI(#!/bin/sh
+while IFS= read -r line; do
+    case "$line" in
+        uci) printf '%s\n' 'id name Live fixture' uciok ;;
+        isready) printf 'readyok\n' ;;
+        position*) position=$line ;;
+        go*)
+            case "$position" in
+                *' moves e2e4'|*' b '*) move=e7e5 ;;
+                *) move=g1f3 ;;
+            esac
+            printf 'info depth 8 score cp 20 pv %s\nbestmove %s\n' "$move" "$move" ;;
+    esac
+done
+)UCI") > 0);
+        fixture.close();
+        QVERIFY(fixture.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+        QSettings store(directory.filePath("settings.ini"), QSettings::IniFormat);
+        Studio studio(store, fixture.fileName());
+        QTRY_VERIFY(!studio.busy());
+        QVERIFY(studio.liveAnalysis());
+        studio.startStudy();
+        QTRY_VERIFY(!studio.variations().isEmpty() && !studio.otherVariations().isEmpty() && !studio.busy());
+        QCOMPARE(studio.variations().first().toMap().value("uci").toString(), QString("g1f3"));
+
+        QSignalSpy changes(&studio, &Studio::engineChanged);
+        studio.clickSquare(52);
+        QTest::qWait(400);
+        QCOMPARE(changes.size(), 0);
+        studio.clickSquare(36);
+        QVERIFY(studio.variations().isEmpty());
+        QTRY_VERIFY(!studio.variations().isEmpty() && !studio.busy());
+        QCOMPARE(studio.variations().first().toMap().value("uci").toString(), QString("e7e5"));
+
+        studio.setLiveAnalysis(false);
+        QVERIFY(!store.value("analysis/live").toBool());
+        studio.playCandidate("e7e5");
+        QTest::qWait(400);
+        QVERIFY(studio.variations().isEmpty());
+        QVERIFY(!studio.busy());
+        studio.setLiveAnalysis(true);
+        QTRY_VERIFY(!studio.variations().isEmpty() && !studio.busy());
+        studio.newGame(true);
+        QTest::qWait(400);
+        QVERIFY(!studio.busy());
+        QVERIFY(studio.variations().isEmpty());
+    }
+
     void gameEditorAndAnalysis()
     {
         if (!QFileInfo(engine).isExecutable())
@@ -84,6 +137,7 @@ done
 
         QTemporaryDir directory;
         QSettings store(directory.filePath("settings.ini"), QSettings::IniFormat);
+        store.setValue("analysis/live", false); // Exercise the manual analysis workflow.
         Studio studio(store, engine);
         QTRY_VERIFY(!studio.busy());
         QCOMPARE(studio.engines().size(), 1);
