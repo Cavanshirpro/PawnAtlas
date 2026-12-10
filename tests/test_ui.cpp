@@ -117,12 +117,16 @@ private slots:
         const auto black = studio.otherVariations().first().toMap();
         const auto root = window->contentItem();
         const QString whiteSource = "suggestion_from_" + white.value("from").toString() + "_0";
-        const QString blackSource = "suggestion_from_" + black.value("from").toString() + "_0";
-        const QString blackEstimate = "suggestion_win_" + black.value("to").toString() + "_0";
+        const QString blackIndex = QString::number(studio.variations().size());
+        const QString blackSource = "suggestion_from_" + black.value("from").toString() + "_" + blackIndex;
+        const QString blackEstimate = "suggestion_win_" + black.value("to").toString() + "_" + blackIndex;
 
         QTRY_VERIFY(findItem(root, whiteSource));
+        QTRY_VERIFY(findItem(root, blackSource));
+        QTRY_VERIFY(findItem(root, "whiteCandidate_0"));
+        QTRY_VERIFY(findItem(root, "blackCandidate_0"));
         click(window, "blackAnalysis");
-        QTRY_VERIFY(!findItem(root, whiteSource));
+        QTRY_VERIFY(findItem(root, whiteSource));
         QTRY_VERIFY(findItem(root, blackSource));
         auto *estimate = findItem(root, blackEstimate);
         QVERIFY(estimate && estimate->isVisible());
