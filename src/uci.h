@@ -53,5 +53,7 @@ private:
     bool supportsEloLimit = false;
     bool supportsWdl = false;
     bool searching = false;
+    bool stopRequested = false;
+    int searchMilliseconds = 350;
     QMap<int, QMap<int, EngineLine>> results;
 };
