@@ -52,6 +52,7 @@ PawnAtlas is licensed under the [GNU General Public License, version 3 only](LIC
 
 | Dependency | License |
 | --- | --- |
+| [Cburnett chess pieces](https://github.com/lichess-org/lila/tree/master/public/piece/cburnett) | [GPLv2+](third_party/cburnett/NOTICE) |
 | [YoungLionAssets](https://github.com/YoungLionOrganization/YoungLionAssets) (vendored UI SVG icons) | [MIT](third_party/younglion-assets/LICENSE) |
 | [Disservin chess-library](https://github.com/Disservin/chess-library/tree/e6ef6b7a54a38534864f4cdafe8354162cd3e23e) | [MIT](third_party/chess-library/LICENSE) |
 | [YoungLion release template](https://github.com/YoungLionOrganization/github-release-template/tree/a2448d010beacaa142c06232bbb5f6a1a6ffb8a3) | [MIT](third_party/younglion-release-template/LICENSE) |
