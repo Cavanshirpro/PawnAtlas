@@ -17,8 +17,8 @@ ColumnLayout {
     property bool showMatchSettings: false
     onWhiteSelectedChanged: selectedIndex = 0
     readonly property var selectedLine: variations[selectedIndex] || null
-    readonly property color muted: "#b7c6db"
-    readonly property color gold: "#8cded8"
+    readonly property color muted: "#b9c2b6"
+    readonly property color accent: "#9cc77c"
     signal editRequested()
 
     spacing: 6
@@ -247,8 +247,8 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: panel.selectedLine !== null
         implicitHeight: details.implicitHeight + 24
-        color: "#192638"
-        border.color: "#33445b"
+        color: "#262b27"
+        border.color: "#414a40"
         radius: 8
 
         ColumnLayout {
@@ -267,7 +267,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 text: panel.selectedLine ? panel.selectedLine.line : ""
                 font.family: "monospace"
-                color: panel.gold
+                color: panel.accent
                 wrapMode: Text.WordWrap
             }
             Label {
