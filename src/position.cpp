@@ -3,6 +3,8 @@
 
 #include "position.h"
 
+#include <cmath>
+
 #include <QCoreApplication>
 #include <QLocale>
 #include <QRegularExpression>
@@ -357,12 +359,17 @@ QVariantMap Position::describe(const EngineLine &line) const
         ? QString("M%1").arg(qAbs(whiteScore))
         : QLocale().toString(qAbs(whiteScore) / 100.0, 'f', 2));
     const auto firstMove = line.moves.value(0);
+    // Same bounded logistic score mapping as the reference helper, not WDL.
+    const int cp = line.mate ? (line.score > 0 ? 1000 : -1000) : qBound(-1000, line.score, 1000);
+    const int estimate = qRound(100.0 / (1.0 + std::exp(-0.00368208 * cp)));
+    const QString estimateLabel = QCoreApplication::translate("Position", "%1%").arg(estimate);
     const double winPercent = line.winPermille < 0 ? -1.0 : line.winPermille / 10.0;
     const QString winLabel = line.winPermille < 0 ? QString()
         : QCoreApplication::translate("Position", "%1%").arg(
               QLocale().toString(winPercent, 'f', line.winPermille % 10 ? 1 : 0));
     return {{"from", firstMove.left(2)}, {"to", firstMove.mid(2, 2)},
             {"winPercent", winPercent}, {"winLabel", winLabel},
+            {"estimatePercent", estimate}, {"estimateLabel", estimateLabel},
             {"move", san.value(0)}, {"reply", san.value(1)}, {"line", san.join("  ")},
             {"depth", line.depth}, {"score", score}, {"uci", firstMove}, {"moves", continuation},
             {"plan", summarize(plans[0])}, {"replyPlan", summarize(plans[1])}};
