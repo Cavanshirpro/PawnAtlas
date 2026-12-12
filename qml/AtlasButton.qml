@@ -21,8 +21,8 @@ Button {
     }
 
     contentItem: Item {
-        implicitWidth: contents.implicitWidth
-        implicitHeight: contents.implicitHeight
+        implicitWidth: label.implicitWidth + (control.icon.source.toString() !== "" ? 28 : 0)
+        implicitHeight: Math.max(label.implicitHeight, control.icon.source.toString() !== "" ? 22 : 0)
         Row {
             id: contents
             anchors.centerIn: parent
@@ -43,6 +43,7 @@ Button {
                 }
             }
             Label {
+                id: label
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.max(0, Math.min(implicitWidth, control.availableWidth - (control.icon.source.toString() !== "" ? 28 : 0)))
                 text: control.text
