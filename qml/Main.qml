@@ -125,7 +125,7 @@ ApplicationWindow {
                 height: 46
                 radius: 11
                 color: window.accent
-                PieceGlyph { anchors.fill: parent; piece: "n"; size: 31 }
+                Image { anchors.fill: parent; anchors.margins: 7; source: "icons/chess-knight.svg"; fillMode: Image.PreserveAspectFit }
             }
             Label {
                 text: "PawnAtlas"
@@ -137,6 +137,7 @@ ApplicationWindow {
             Item { Layout.fillWidth: true }
             AtlasButton {
                 objectName: "gameTab"
+                icon.source: "icons/play.svg"
                 text: qsTr("Play")
                 highlighted: window.studio.playing
                 onClicked: {
@@ -146,6 +147,7 @@ ApplicationWindow {
             }
             AtlasButton {
                 objectName: "studyTab"
+                icon.source: "icons/chart-line.svg"
                 text: qsTr("Analyze")
                 highlighted: !window.studio.playing
                 onClicked: {
@@ -198,6 +200,7 @@ ApplicationWindow {
                     elide: Text.ElideRight
                 }
                 AtlasButton {
+                    icon.source: "icons/refresh.svg"
                     text: qsTr("Flip board")
                     ToolTip.visible: hovered
                     ToolTip.text: text + " · Ctrl+F"
@@ -212,12 +215,12 @@ ApplicationWindow {
                 selected: window.studio.selected
                 lastMove: window.studio.lastMove
                 targets: window.studio.targets
-                suggestions: analysis.visible && !window.studio.reviewing ? analysis.boardSuggestions : []
-                suggestionColors: analysis.suggestionColors
-                activeSuggestion: analysis.boardSelectedIndex
+                suggestions: analysis.visible && !window.studio.reviewing ? analysis.visibleSuggestions : []
+                suggestionColors: analysis.visibleColors
+                activeSuggestion: analysis.visibleSelectedIndex
                 flipped: window.flipped
                 onSquareClicked: function(index) { window.studio.clickSquare(index, window.brush) }
-                onSuggestionClicked: function(index) { analysis.selectBoardSuggestion(index) }
+                onSuggestionClicked: function(index) { analysis.selectVisibleSuggestion(index) }
             }
 
             Rectangle {
