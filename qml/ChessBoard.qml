@@ -35,8 +35,8 @@ Item {
         anchors.centerIn: parent
         width: board.gridSize + board.edge * 2
         height: width
-        color: "#182436"
-        border.color: "#30435a"
+        color: "#262b27"
+        border.color: "#414a40"
         radius: 9
 
         Grid {
@@ -67,9 +67,11 @@ Item {
                                                   : (light ? "#eeeed2" : "#769656")
 
                     PieceGlyph {
-                        anchors.fill: parent
+                        anchors.centerIn: parent
+                        width: size
+                        height: size
                         piece: tile.piece
-                        size: tile.width * 0.77
+                        size: tile.width * 0.88
                     }
 
                     Rectangle {
@@ -95,19 +97,19 @@ Item {
                             model: board.markersAt(tile.coordinate)
                             delegate: Rectangle {
                                 required property var modelData
-                                readonly property int index: modelData.index
+                                readonly property int rank: modelData.index
                                 readonly property int unit: Math.max(16, Math.round(tile.width * 0.24))
-                                objectName: (modelData.from ? "suggestion_from_" : "suggestion_to_") + tile.coordinate + "_" + index
+                                objectName: (modelData.from ? "suggestion_from_" : "suggestion_to_") + tile.coordinate + "_" + rank
                                 width: Math.min(markers.width, Math.max(unit, estimate.implicitWidth + (modelData.from ? 0 : 8)))
                                 height: unit
                                 radius: 4
-                                color: board.suggestionColors[index]
+                                color: board.suggestionColors[rank]
                                 border.width: 1
                                 border.color: "#59000000"
                                 Text {
                                     id: estimate
                                     anchors.centerIn: parent
-                                    objectName: modelData.from ? "" : "suggestion_win_" + tile.coordinate + "_" + index
+                                    objectName: modelData.from ? "" : "suggestion_win_" + tile.coordinate + "_" + parent.rank
                                     text: modelData.label
                                     color: "#111111"
                                     font.pixelSize: Math.max(10, Math.round(parent.unit * 0.55))
