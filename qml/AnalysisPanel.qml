@@ -8,11 +8,12 @@ import QtQuick.Layouts
 ColumnLayout {
     id: panel
     required property var studio
-    readonly property var whiteColors: ["#89e39b", "#77d9f1", "#ffae80"]
-    readonly property var blackColors: ["#d4b5ff", "#f6df87", "#ff9ec8"]
+    readonly property var whiteColors: ["#2ecc71", "#3399ff", "#f1c40f"]
+    readonly property var blackColors: whiteColors
     readonly property var whiteVariations: studio.whiteToMove ? studio.variations : studio.otherVariations
     readonly property var blackVariations: studio.whiteToMove ? studio.otherVariations : studio.variations
-    readonly property var boardSuggestions: Array.from(whiteVariations).concat(Array.from(blackVariations))
+    readonly property var boardSuggestions: Array.from(whiteVariations).map(line => Object.assign({}, line, {white: true}))
+        .concat(Array.from(blackVariations).map(line => Object.assign({}, line, {white: false})))
     readonly property var suggestionColors: whiteColors.slice(0, whiteVariations.length)
         .concat(blackColors.slice(0, blackVariations.length))
     readonly property int boardSelectedIndex: whiteSelected ? selectedIndex : whiteVariations.length + selectedIndex
@@ -27,6 +28,13 @@ ColumnLayout {
     property int selectedIndex: 0
     property string observedFen: ""
     property bool showMatchSettings: false
+    property int boardFilter: 0
+    readonly property var visibleSuggestions: boardSuggestions.filter(line => boardFilter === 0 || line.white === (boardFilter === 1))
+    readonly property var visibleColors: suggestionColors.filter((color, index) => boardFilter === 0 || boardSuggestions[index].white === (boardFilter === 1))
+    readonly property int visibleSelectedIndex: boardFilter === 0 ? boardSelectedIndex : (whiteSelected === (boardFilter === 1) ? selectedIndex : -1)
+    function selectVisibleSuggestion(index) {
+        selectBoardSuggestion(boardFilter === 2 ? whiteVariations.length + index : index)
+    }
     readonly property bool actualTurn: whiteSelected === studio.whiteToMove
     readonly property var variations: actualTurn ? studio.variations : studio.otherVariations
     readonly property var selectedLine: variations[selectedIndex] || null
@@ -181,6 +189,14 @@ ColumnLayout {
         }
     }
 
+    ComboBox {
+        Layout.fillWidth: true
+        Accessible.name: qsTr("Board suggestions")
+        model: [qsTr("Both sides"), qsTr("White"), qsTr("Black")]
+        currentIndex: panel.boardFilter
+        onActivated: index => panel.boardFilter = index
+    }
+
     RowLayout {
         Layout.fillWidth: true
         spacing: 8
@@ -242,7 +258,7 @@ ColumnLayout {
                         leftPadding: 7
                         rightPadding: 7
                         hoverEnabled: true
-                        Accessible.name: modelData.move + (modelData.winLabel ? qsTr(", estimated win chance ") + modelData.winLabel : "")
+                        Accessible.name: modelData.move + " · " + qsTr("Score estimate") + " " + modelData.estimateLabel
                         onClicked: {
                             panel.whiteSelected = side.isWhite
                             panel.selectedIndex = index
@@ -267,7 +283,7 @@ ColumnLayout {
                                 elide: Text.ElideRight
                             }
                             Label {
-                                text: candidate.modelData.winLabel || qsTr("No WDL")
+                                text: candidate.modelData.estimateLabel
                                 color: candidate.lineColor
                                 font.weight: Font.DemiBold
                                 font.pixelSize: 12
@@ -283,7 +299,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Label {
             Layout.fillWidth: true
-            text: qsTr("Both sides shown on board")
+            text: qsTr("Board suggestions")
             color: panel.muted
             font.pixelSize: 12
             wrapMode: Text.WordWrap
@@ -332,6 +348,13 @@ ColumnLayout {
                 font.pixelSize: 12
             }
             Label {
+                Layout.fillWidth: true
+                visible: panel.selectedLine !== null && panel.selectedLine.winLabel !== ""
+                text: panel.selectedLine ? qsTr("Engine WDL win chance") + ": " + panel.selectedLine.winLabel : ""
+                color: panel.muted
+                font.pixelSize: 12
+            }
+            Label {
                 text: panel.whiteSelected ? qsTr("White’s plan") : qsTr("Black’s plan")
                 font.weight: Font.DemiBold
             }
@@ -364,8 +387,8 @@ ColumnLayout {
 
     Label {
         Layout.fillWidth: true
-        visible: panel.boardSuggestions.some(line => line.winLabel !== "")
-        text: qsTr("Win chances use the engine’s model for equally matched play.")
+        visible: panel.boardSuggestions.length > 0
+        text: qsTr("Colored percentages are score estimates, not win probabilities. WDL is shown separately when available.")
         color: panel.muted
         font.pixelSize: 12
         wrapMode: Text.WordWrap
