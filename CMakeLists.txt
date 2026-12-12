@@ -51,10 +51,23 @@ endforeach()
 set(pawnatlas_icons
     qml/icons/chess-knight.svg qml/icons/chart-line.svg qml/icons/refresh.svg
     qml/icons/play.svg qml/icons/settings.svg
+    qml/icons/chevron-left.svg qml/icons/chevron-right.svg qml/icons/plus.svg
+    qml/icons/close.svg qml/icons/stop.svg qml/icons/file-edit.svg
 )
 foreach(source IN LISTS pawnatlas_icons)
     get_filename_component(filename "${source}" NAME)
     set_source_files_properties("${source}" PROPERTIES QT_RESOURCE_ALIAS "icons/${filename}")
+endforeach()
+
+set(pawnatlas_pieces
+    qml/pieces/wK.svg qml/pieces/wQ.svg qml/pieces/wR.svg
+    qml/pieces/wB.svg qml/pieces/wN.svg qml/pieces/wP.svg
+    qml/pieces/bK.svg qml/pieces/bQ.svg qml/pieces/bR.svg
+    qml/pieces/bB.svg qml/pieces/bN.svg qml/pieces/bP.svg
+)
+foreach(source IN LISTS pawnatlas_pieces)
+    get_filename_component(filename "${source}" NAME)
+    set_source_files_properties("${source}" PROPERTIES QT_RESOURCE_ALIAS "pieces/${filename}")
 endforeach()
 
 qt_add_executable(pawnatlas src/main.cpp)
@@ -63,7 +76,7 @@ qt_add_qml_module(pawnatlas
     VERSION ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
     RESOURCE_PREFIX /qt/qml
     QML_FILES ${pawnatlas_qml}
-    RESOURCES ${pawnatlas_icons}
+    RESOURCES ${pawnatlas_icons} ${pawnatlas_pieces}
 )
 target_link_libraries(pawnatlas PRIVATE studio Qt6::Quick Qt6::QuickControls2)
 target_compile_definitions(pawnatlas PRIVATE PAWNATLAS_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
@@ -93,6 +106,8 @@ endif()
 include(GNUInstallDirs)
 install(TARGETS pawnatlas RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES LICENSE README.md DESTINATION ${CMAKE_INSTALL_DOCDIR})
+install(FILES third_party/cburnett/NOTICE
+    DESTINATION ${CMAKE_INSTALL_DOCDIR} RENAME NOTICE.cburnett)
 install(FILES third_party/younglion-assets/LICENSE
     DESTINATION ${CMAKE_INSTALL_DOCDIR} RENAME LICENSE.younglion-assets)
 install(FILES third_party/chess-library/LICENSE
