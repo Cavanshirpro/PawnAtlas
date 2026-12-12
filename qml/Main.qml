@@ -17,18 +17,18 @@ ApplicationWindow {
     minimumHeight: 650
     visible: true
     title: "PawnAtlas"
-    color: "#101826"
+    color: "#1b1e1c"
 
     Material.theme: Material.Dark
-    Material.accent: "#8cded8"
-    Material.background: "#101826"
-    Material.foreground: "#eff5ff"
+    Material.accent: "#9cc77c"
+    Material.background: "#1b1e1c"
+    Material.foreground: "#f2f4ef"
 
-    readonly property color ink: "#eff5ff"
-    readonly property color muted: "#b7c6db"
-    readonly property color accent: "#8cded8"
-    readonly property color surface: "#192638"
-    readonly property color borderColor: "#33445b"
+    readonly property color ink: "#f2f4ef"
+    readonly property color muted: "#b9c2b6"
+    readonly property color accent: "#9cc77c"
+    readonly property color surface: "#262b27"
+    readonly property color borderColor: "#414a40"
     readonly property var palettePieces: ["K", "Q", "R", "B", "N", "P", "k", "q", "r", "b", "n", "p"]
     property bool flipped: false
     property bool nextGameWhite: true
@@ -110,28 +110,23 @@ ApplicationWindow {
     }
 
     header: ToolBar {
-        implicitHeight: 82
-        background: Rectangle {
-            color: "#141f30"
-            Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: window.borderColor }
-        }
+        implicitHeight: 64
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 26
-            anchors.rightMargin: 26
-            spacing: 13
+            anchors.leftMargin: 16
+            anchors.rightMargin: 16
+            spacing: 8
             Rectangle {
-                width: 46
-                height: 46
-                radius: 11
+                width: 36
+                height: 36
+                radius: 6
                 color: window.accent
                 Image { anchors.fill: parent; anchors.margins: 7; source: "icons/chess-knight.svg"; fillMode: Image.PreserveAspectFit }
             }
             Label {
                 text: "PawnAtlas"
                 color: window.ink
-                font.family: "DejaVu Serif"
-                font.pixelSize: 27
+                font.pixelSize: 22
                 font.weight: Font.DemiBold
             }
             Item { Layout.fillWidth: true }
@@ -173,8 +168,8 @@ ApplicationWindow {
 
     RowLayout {
         anchors.fill: parent
-        anchors.margins: 24
-        spacing: 24
+        anchors.margins: 16
+        spacing: 16
 
         ColumnLayout {
             Layout.fillWidth: true
@@ -190,7 +185,7 @@ ApplicationWindow {
                     height: 12
                     radius: 6
                     color: window.studio.shownWhiteToMove ? "#f9f4e7" : "#111b2a"
-                    border.color: "#b7c6db"
+                    border.color: "#b9c2b6"
                 }
                 Label {
                     Layout.fillWidth: true
@@ -236,7 +231,8 @@ ApplicationWindow {
                     spacing: 13
                     AtlasButton {
                         objectName: "previousMove"
-                        text: "‹"
+                        icon.source: "icons/chevron-left.svg"
+                        display: AbstractButton.IconOnly
                         Accessible.name: qsTr("Previous move")
                         leftPadding: 0
                         rightPadding: 0
@@ -285,7 +281,8 @@ ApplicationWindow {
                     }
                     AtlasButton {
                         objectName: "nextMove"
-                        text: "›"
+                        icon.source: "icons/chevron-right.svg"
+                        display: AbstractButton.IconOnly
                         Accessible.name: qsTr("Next move")
                         leftPadding: 0
                         rightPadding: 0
@@ -307,7 +304,7 @@ ApplicationWindow {
 
         ScrollView {
             id: sidebar
-            Layout.preferredWidth: Math.min(424, window.width * 0.40)
+            Layout.preferredWidth: Math.min(450, window.width * 0.43)
             Layout.fillHeight: true
             contentWidth: availableWidth
             clip: true
@@ -353,12 +350,14 @@ ApplicationWindow {
                             }
                             AtlasButton {
                                 objectName: "addEngine"
+                                icon.source: "icons/plus.svg"
                                 text: qsTr("Add")
                                 enabled: !window.studio.busy && !window.studio.scenarioOpen
                                 onClicked: engineFile.open()
                             }
                             ToolButton {
-                                text: "×"
+                                icon.source: "icons/close.svg"
+                                display: AbstractButton.IconOnly
                                 Accessible.name: qsTr("Remove the selected engine")
                                 enabled: engineSelector.currentIndex >= 0 && !window.studio.busy && !window.studio.scenarioOpen
                                 onClicked: window.studio.removeEngine()
