@@ -172,10 +172,11 @@ QList<EngineLine> Uci::lines() const
     }
     // Rank from the analyzed side's perspective; faster wins and slower losses first.
     const auto value = [](const EngineLine &line) -> qint64 {
+        const qint64 score = line.score;
         if (!line.mate)
-            return qBound<qint64>(-900000, line.score, 900000);
-        return line.score > 0 ? 1000000LL - qMin<qint64>(99999, line.score)
-                             : -1000000LL + qMin<qint64>(99999, -qint64(line.score));
+            return std::clamp(score, qint64{-900000}, qint64{900000});
+        return score > 0 ? qint64{1000000} - std::min(qint64{99999}, score)
+                         : qint64{-1000000} + std::min(qint64{99999}, -score);
     };
     std::stable_sort(best.begin(), best.end(), [&](const EngineLine &a, const EngineLine &b) {
         return value(a) > value(b);
