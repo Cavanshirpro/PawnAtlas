@@ -12,8 +12,8 @@ ColumnLayout {
     readonly property var blackColors: whiteColors
     readonly property var whiteVariations: studio.whiteToMove ? studio.variations : studio.otherVariations
     readonly property var blackVariations: studio.whiteToMove ? studio.otherVariations : studio.variations
-    readonly property var boardSuggestions: Array.from(whiteVariations).map(line => Object.assign({}, line, {white: true}))
-        .concat(Array.from(blackVariations).map(line => Object.assign({}, line, {white: false})))
+    readonly property var boardSuggestions: Array.from(whiteVariations).map((line, index) => Object.assign({}, line, {white: true, rank: index}))
+        .concat(Array.from(blackVariations).map((line, index) => Object.assign({}, line, {white: false, rank: index})))
     readonly property var suggestionColors: whiteColors.slice(0, whiteVariations.length)
         .concat(blackColors.slice(0, blackVariations.length))
     readonly property int boardSelectedIndex: whiteSelected ? selectedIndex : whiteVariations.length + selectedIndex
@@ -30,7 +30,7 @@ ColumnLayout {
     property bool showMatchSettings: false
     property int boardFilter: 0
     readonly property var visibleSuggestions: boardSuggestions.filter(line => boardFilter === 0 || line.white === (boardFilter === 1))
-    readonly property var visibleColors: suggestionColors.filter((color, index) => boardFilter === 0 || boardSuggestions[index].white === (boardFilter === 1))
+    readonly property var visibleColors: visibleSuggestions.map(line => whiteColors[line.rank])
     readonly property int visibleSelectedIndex: boardFilter === 0 ? boardSelectedIndex : (whiteSelected === (boardFilter === 1) ? selectedIndex : -1)
     function selectVisibleSuggestion(index) {
         selectBoardSuggestion(boardFilter === 2 ? whiteVariations.length + index : index)
@@ -194,6 +194,7 @@ ColumnLayout {
 
     ComboBox {
         Layout.fillWidth: true
+        objectName: "boardSuggestionFilter"
         Accessible.name: qsTr("Board suggestions")
         model: [qsTr("Both sides"), qsTr("White"), qsTr("Black")]
         currentIndex: panel.boardFilter
