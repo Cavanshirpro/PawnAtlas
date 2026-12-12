@@ -130,7 +130,7 @@ private slots:
         QTRY_VERIFY(findItem(root, blackSource));
         auto *estimate = findItem(root, blackEstimate);
         QVERIFY(estimate && estimate->isVisible());
-        QCOMPARE(estimate->property("text").toString(), black.value("winLabel").toString());
+        QCOMPARE(estimate->property("text").toString(), black.value("estimateLabel").toString());
         QVERIFY(studio.whiteToMove());
         click(window, "whiteAnalysis");
         QTRY_VERIFY(findItem(root, whiteSource));
