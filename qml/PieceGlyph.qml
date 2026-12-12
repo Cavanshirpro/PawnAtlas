@@ -20,6 +20,7 @@ Item {
         height: Math.min(parent.height, glyph.size)
         visible: "kqrbnp".indexOf(glyph.kind) >= 0 && glyph.kind !== ""
         antialiasing: true
+        onVisibleChanged: if (visible) requestPaint()
         onWidthChanged: requestPaint()
         onHeightChanged: requestPaint()
         Connections {
