@@ -3,17 +3,25 @@
 
 import QtQuick
 
-Image {
+Item {
+    id: glyph
     required property string piece
     property real size: 40
     readonly property string kind: piece.toUpperCase()
     readonly property bool white: piece === kind
-    source: /^[KQRBNP]$/.test(kind) ? "pieces/" + (white ? "w" : "b") + kind + ".svg" : ""
-    fillMode: Image.PreserveAspectFit
-    sourceSize.width: Math.max(1, Math.round(size))
-    sourceSize.height: sourceSize.width
     implicitWidth: size
     implicitHeight: size
-    smooth: true
-    mipmap: true
+
+    Image {
+        anchors.centerIn: parent
+        width: Math.max(0, Math.min(glyph.width, glyph.height, glyph.size))
+        height: width
+        source: /^[KQRBNP]$/.test(glyph.kind)
+                ? "pieces/" + (glyph.white ? "w" : "b") + glyph.kind + ".svg" : ""
+        fillMode: Image.PreserveAspectFit
+        sourceSize.width: Math.max(1, Math.round(width))
+        sourceSize.height: sourceSize.width
+        smooth: true
+        mipmap: true
+    }
 }
