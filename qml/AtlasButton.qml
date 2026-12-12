@@ -20,12 +20,38 @@ Button {
         border.color: control.visualFocus ? "#f9f4e7" : control.highlighted ? color : "#405672"
     }
 
-    contentItem: Label {
-        text: control.text
-        font: control.font
-        color: !control.enabled ? "#8598b2" : control.highlighted ? "#102432" : "#eff5ff"
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
-        elide: Text.ElideRight
+    contentItem: Item {
+        implicitWidth: contents.implicitWidth
+        implicitHeight: contents.implicitHeight
+        Row {
+            id: contents
+            anchors.centerIn: parent
+            spacing: 6
+            Rectangle {
+                visible: control.icon.source.toString() !== ""
+                width: 22
+                height: 22
+                radius: 4
+                color: "#e9f0e5"
+                Image {
+                    anchors.fill: parent
+                    anchors.margins: 2
+                    source: control.icon.source
+                    fillMode: Image.PreserveAspectFit
+                    sourceSize.width: 18
+                    sourceSize.height: 18
+                }
+            }
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.max(0, Math.min(implicitWidth, control.availableWidth - (control.icon.source.toString() !== "" ? 28 : 0)))
+                text: control.text
+                font: control.font
+                color: !control.enabled ? "#8598b2" : control.highlighted ? "#102432" : "#eff5ff"
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                elide: Text.ElideRight
+            }
+        }
     }
 }
