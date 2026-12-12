@@ -29,6 +29,16 @@ Studio::Studio(QSettings &settings, const QString &stockfish, QObject *parent)
     });
     connect(this, &Studio::boardChanged, this, &Studio::syncLiveAnalysis);
     connect(this, &Studio::engineChanged, this, &Studio::syncLiveAnalysis);
+    progressTimer.setInterval(180);
+    connect(&progressTimer, &QTimer::timeout, this, &Studio::publishAnalysisProgress);
+    connect(this, &Studio::engineChanged, this, [this] {
+        if (analyzing()) {
+            if (!progressTimer.isActive())
+                progressTimer.start();
+        } else {
+            progressTimer.stop();
+        }
+    });
     setLanguage(settings.value("language", "en").toString());
     connect(&engine, &Uci::completed, this, &Studio::onResult);
     connect(&engine, &Uci::failed, this, [this](const QString &message) {
@@ -668,6 +678,30 @@ void Studio::refreshCards()
     };
     cards = describe(position, primaryLines);
     otherCards = otherPosition ? describe(*otherPosition, alternateLines) : QVariantList();
+}
+
+void Studio::publishAnalysisProgress()
+{
+    if (!analyzing() || !engine.busy())
+        return;
+    const auto next = engine.lines();
+    if (next.isEmpty())
+        return;
+    auto &current = searchingOther ? alternateLines : primaryLines;
+    const auto same = [](const EngineLine &a, const EngineLine &b) {
+        return a.depth == b.depth && a.score == b.score && a.mate == b.mate &&
+               a.moves == b.moves && a.winPermille == b.winPermille;
+    };
+    if (current.size() == next.size()) {
+        bool unchanged = true;
+        for (qsizetype i = 0; i < current.size(); ++i)
+            unchanged &= same(current.at(i), next.at(i));
+        if (unchanged)
+            return;
+    }
+    current = next;
+    refreshCards();
+    emit analysisChanged();
 }
 
 void Studio::collectAnalysis()
