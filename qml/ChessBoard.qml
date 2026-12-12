@@ -91,7 +91,7 @@ Item {
                             width: tile.width - 4
                             x: 2
                             y: whiteSide ? 2 : Math.max(2, tile.height - height - 2)
-                            height: childrenRect.height
+                            height: implicitHeight
                             spacing: 2
                             z: 2
                             Repeater {
