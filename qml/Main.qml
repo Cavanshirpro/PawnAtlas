@@ -215,12 +215,10 @@ ApplicationWindow {
                 selected: window.studio.selected
                 lastMove: window.studio.lastMove
                 targets: window.studio.targets
-                suggestions: analysis.visible && !window.studio.reviewing ? analysis.visibleSuggestions : []
-                suggestionColors: analysis.visibleColors
-                activeSuggestion: analysis.visibleSelectedIndex
+                suggestions: analysis.visible && !window.studio.reviewing ? analysis.variations : []
+                suggestionColors: analysis.suggestionColors
                 flipped: window.flipped
                 onSquareClicked: function(index) { window.studio.clickSquare(index, window.brush) }
-                onSuggestionClicked: function(index) { analysis.selectVisibleSuggestion(index) }
             }
 
             Rectangle {
