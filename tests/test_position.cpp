@@ -92,6 +92,18 @@ private slots:
         QVERIFY(card.value("replyPlan").toString().contains("O-O"));
     }
 
+    void referenceScoreEstimateIsSeparateFromWdl()
+    {
+        Position position;
+        const auto neutral = position.describe({12, 0, false, {"e2e4"}, 150});
+        QCOMPARE(neutral.value("estimatePercent").toInt(), 50);
+        QCOMPARE(neutral.value("winPercent").toDouble(), 15.0);
+        QCOMPARE(position.describe({12, 100, false, {"e2e4"}}).value("estimatePercent").toInt(), 59);
+        QCOMPARE(position.describe({12, -100, false, {"e2e4"}}).value("estimatePercent").toInt(), 41);
+        QCOMPARE(position.describe({12, 4, true, {"e2e4"}}).value("estimatePercent").toInt(), 98);
+        QCOMPARE(position.describe({12, -4, true, {"e2e4"}}).value("estimatePercent").toInt(), 2);
+    }
+
     void analysisExplainsLine()
     {
         Position position;
