@@ -48,12 +48,22 @@ foreach(source IN LISTS pawnatlas_qml)
     set_source_files_properties("${source}" PROPERTIES QT_RESOURCE_ALIAS "${filename}")
 endforeach()
 
+set(pawnatlas_icons
+    qml/icons/chess-knight.svg qml/icons/chart-line.svg qml/icons/refresh.svg
+    qml/icons/play.svg qml/icons/settings.svg
+)
+foreach(source IN LISTS pawnatlas_icons)
+    get_filename_component(filename "${source}" NAME)
+    set_source_files_properties("${source}" PROPERTIES QT_RESOURCE_ALIAS "icons/${filename}")
+endforeach()
+
 qt_add_executable(pawnatlas src/main.cpp)
 qt_add_qml_module(pawnatlas
     URI PawnAtlas
     VERSION ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
     RESOURCE_PREFIX /qt/qml
     QML_FILES ${pawnatlas_qml}
+    RESOURCES ${pawnatlas_icons}
 )
 target_link_libraries(pawnatlas PRIVATE studio Qt6::Quick Qt6::QuickControls2)
 target_compile_definitions(pawnatlas PRIVATE PAWNATLAS_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
@@ -83,6 +93,8 @@ endif()
 include(GNUInstallDirs)
 install(TARGETS pawnatlas RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES LICENSE README.md DESTINATION ${CMAKE_INSTALL_DOCDIR})
+install(FILES third_party/younglion-assets/LICENSE
+    DESTINATION ${CMAKE_INSTALL_DOCDIR} RENAME LICENSE.younglion-assets)
 install(FILES third_party/chess-library/LICENSE
     DESTINATION ${CMAKE_INSTALL_DOCDIR} RENAME LICENSE.chess-library)
 
@@ -98,7 +110,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set(CPACK_DEBIAN_PACKAGE_SECTION games)
     set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
     set(CPACK_DEBIAN_PACKAGE_DEPENDS
-        "qt6-qpa-plugins, qml6-module-qtqml-workerscript, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-dialogs, qml6-module-qtquick-layouts, qml6-module-qtquick-templates, qml6-module-qtquick-window, fonts-dejavu-core")
+        "qt6-qpa-plugins, libqt6svg6, qml6-module-qtqml-workerscript, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-dialogs, qml6-module-qtquick-layouts, qml6-module-qtquick-templates, qml6-module-qtquick-window, fonts-dejavu-core")
     set(CPACK_DEBIAN_PACKAGE_RECOMMENDS stockfish)
     include(CPack)
 endif()
