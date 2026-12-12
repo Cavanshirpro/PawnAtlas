@@ -125,6 +125,9 @@ private slots:
         QTRY_VERIFY(findItem(root, blackSource));
         QTRY_VERIFY(findItem(root, "whiteCandidate_0"));
         QTRY_VERIFY(findItem(root, "blackCandidate_0"));
+        auto *filter = findItem(root, "boardSuggestionFilter");
+        QVERIFY(filter);
+        QCOMPARE(filter->property("currentIndex").toInt(), 0);
         click(window, "blackAnalysis");
         QTRY_VERIFY(findItem(root, whiteSource));
         QTRY_VERIFY(findItem(root, blackSource));
