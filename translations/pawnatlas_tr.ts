@@ -5,6 +5,8 @@
 <TS version="2.1" language="tr_TR" sourcelanguage="en">
     <context>
         <name>AnalysisPanel</name>
+        <message><source>Refresh analysis</source><translation>Analizi yenile</translation></message>
+        <message><source>Auto</source><translation>Otomatik</translation></message>
         <message><source>Colored percentages are score estimates, not win probabilities. WDL is shown separately when available.</source><translation>Renkli yüzdeler puan tahminidir, kazanma olasılığı değildir. WDL mevcutsa ayrı gösterilir.</translation></message>
         <message><source>Engine WDL win chance</source><translation>Motor WDL kazanma olasılığı</translation></message>
         <message><source>Score estimate</source><translation>Puan tahmini</translation></message>
