@@ -184,7 +184,7 @@ ApplicationWindow {
                     width: 12
                     height: 12
                     radius: 6
-                    color: window.studio.shownWhiteToMove ? "#f9f4e7" : "#111b2a"
+                    color: window.studio.shownWhiteToMove ? "#f9f4e7" : "#222722"
                     border.color: "#b9c2b6"
                 }
                 Label {
@@ -497,7 +497,7 @@ ApplicationWindow {
                                     + ({k: qsTr("king"), q: qsTr("queen"), r: qsTr("rook"), b: qsTr("bishop"), n: qsTr("knight"), p: qsTr("pawn")})[modelData.toLowerCase()]
                                 onClicked: window.brush = modelData
                                 background: Rectangle {
-                                    color: "#748ba7"
+                                    color: "#769656"
                                     radius: 5
                                     border.width: window.brush === picker.modelData || picker.visualFocus ? 2 : 0
                                     border.color: window.accent
