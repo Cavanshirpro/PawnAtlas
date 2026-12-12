@@ -90,6 +90,7 @@ while IFS= read -r line; do
         position*) position=$line ;;
         go*)
             case "$position" in
+                *' moves e2e4 e7e5') move=g1f3 ;;
                 *' moves e2e4'|*' b '*) move=e7e5 ;;
                 *) move=g1f3 ;;
             esac
