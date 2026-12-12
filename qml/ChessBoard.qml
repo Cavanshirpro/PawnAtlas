@@ -24,7 +24,7 @@ Item {
 
     function markersAt(coordinate, endpoint) {
         return suggestions.map((line, index) => ({
-            index: index, square: line[endpoint], winLabel: line.winLabel
+            index: index, square: line[endpoint], label: line.estimateLabel, white: line.white !== false
         })).filter(marker => marker.square === coordinate)
     }
 
@@ -60,8 +60,8 @@ Item {
                     objectName: "square_" + coordinate
                     width: board.cellSize
                     height: width
-                    color: chosen ? "#72ccc5" : recent ? (light ? "#e8c98c" : "#9b8160")
-                                                  : (light ? "#dbe5eb" : "#748ba7")
+                    color: chosen ? "#baca44" : recent ? (light ? "#f6f669" : "#b9ca43")
+                                                  : (light ? "#eeeed2" : "#769656")
 
                     PieceGlyph {
                         anchors.fill: parent
@@ -75,75 +75,55 @@ Item {
                         width: tile.piece === "-" ? tile.width * 0.25 : tile.width - 6
                         height: width
                         radius: width / 2
-                        color: tile.piece === "-" ? "#8051697f" : "transparent"
+                        color: tile.piece === "-" ? "#55000000" : "transparent"
                         border.width: tile.piece === "-" ? 0 : 3
-                        border.color: "#38516b"
+                        border.color: "#66000000"
                     }
 
-                    Row {
-                        anchors.top: parent.top
-                        anchors.left: parent.left
-                        anchors.margins: 3
-                        spacing: 3
-                        z: 1
-
-                        Repeater {
-                            model: board.markersAt(tile.coordinate, "from")
-                            delegate: Rectangle {
-                                required property var modelData
-                                readonly property int index: modelData.index
-                                objectName: "suggestion_from_" + tile.coordinate + "_" + index
-                                width: index === board.activeSuggestion ? 11 : 9
-                                height: width
-                                radius: width / 2
-                                MouseArea { anchors.fill: parent; onClicked: board.suggestionClicked(index) }
-                                color: board.suggestionColors[index]
-                                border.color: "#152232"
-                                border.width: 1
-                            }
-                        }
-                    }
-
-                    Column {
-                        anchors.bottom: parent.bottom
-                        anchors.right: parent.right
-                        anchors.margins: 2
-                        spacing: 1
-                        z: 1
-
-                        Repeater {
-                            model: board.markersAt(tile.coordinate, "to")
-                            delegate: Rectangle {
-                                required property var modelData
-                                readonly property int index: modelData.index
-                                objectName: "suggestion_to_" + tile.coordinate + "_" + index
-                                width: destinationDot.width + (estimate.visible ? estimate.implicitWidth + 3 : 0) + 6
-                                height: 16
-                                radius: 5
-                                MouseArea { anchors.fill: parent; onClicked: board.suggestionClicked(index) }
-                                color: "#152232"
-                                border.color: index === board.activeSuggestion ? board.suggestionColors[index] : color
-                                border.width: 1
-
-                                Row {
-                                    anchors.centerIn: parent
-                                    spacing: 3
-                                    Rectangle {
-                                        id: destinationDot
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: 6
-                                        height: width
-                                        radius: width / 2
-                                        color: board.suggestionColors[index]
-                                    }
+                    // Reference-style corner boxes. White's candidates use the top edge,
+                    // Black's the bottom edge; each rank retains the same color on both ends.
+                    Repeater {
+                        model: [true, false]
+                        delegate: Flow {
+                            id: markers
+                            required property bool modelData
+                            readonly property bool whiteSide: modelData
+                            width: tile.width - 4
+                            x: 2
+                            y: whiteSide ? 2 : Math.max(2, tile.height - height - 2)
+                            height: childrenRect.height
+                            spacing: 2
+                            z: 2
+                            Repeater {
+                                model: board.markersAt(tile.coordinate, "from").map(m => Object.assign({}, m, {from: true}))
+                                    .concat(board.markersAt(tile.coordinate, "to").map(m => Object.assign({}, m, {from: false})))
+                                    .filter(m => m.white === markers.whiteSide)
+                                delegate: Rectangle {
+                                    id: marker
+                                    required property var modelData
+                                    readonly property int index: modelData.index
+                                    readonly property bool from: modelData.from
+                                    readonly property int unit: Math.max(12, Math.round(tile.width * 0.24))
+                                    objectName: (from ? "suggestion_from_" : "suggestion_to_") + tile.coordinate + "_" + index
+                                    width: from ? unit : Math.min(markers.width, Math.max(unit, estimate.implicitWidth + 6))
+                                    height: unit
+                                    radius: 3
+                                    color: board.suggestionColors[index] || "#999999"
+                                    border.width: index === board.activeSuggestion ? 2 : 1
+                                    border.color: markers.whiteSide ? "#fffef0" : "#252525"
                                     Text {
                                         id: estimate
-                                        objectName: "suggestion_win_" + tile.coordinate + "_" + index
-                                        visible: modelData.winLabel !== ""
-                                        text: modelData.winLabel
-                                        color: "#fff7e8"
-                                        font.pixelSize: 11
-                                        font.weight: Font.Bold
+                                        anchors.centerIn: parent
+                                        objectName: "suggestion_win_" + tile.coordinate + "_" + marker.index
+                                        visible: !marker.from
+                                        text: marker.from ? "" : marker.modelData.label
+                                        color: "#111111"
+                                        font.pixelSize: Math.max(9, Math.round(marker.unit * 0.55))
+                                        font.bold: true
+                                    }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        onClicked: board.suggestionClicked(marker.index)
                                     }
                                 }
                             }
