@@ -13,19 +13,22 @@ Item {
     property bool flipped: false
     property var suggestions: []
     property var suggestionColors: []
-    property int activeSuggestion: -1
     signal squareClicked(int index)
-    signal suggestionClicked(int index)
 
     readonly property int edge: 22
-    readonly property int cellSize: Math.floor((Math.min(width, height) - edge * 2) / 8)
+    readonly property int cellSize: Math.max(0, Math.floor((Math.min(width, height) - edge * 2) / 8))
     readonly property int gridSize: cellSize * 8
     readonly property string files: flipped ? "hgfedcba" : "abcdefgh"
 
-    function markersAt(coordinate, endpoint) {
-        return suggestions.map((line, index) => ({
-            index: index, square: line[endpoint], label: line.estimateLabel, white: line.white !== false
-        })).filter(marker => marker.square === coordinate)
+    function markersAt(coordinate) {
+        const markers = []
+        suggestions.forEach((line, index) => {
+            if (line.from === coordinate)
+                markers.push({index: index, from: true, label: ""})
+            if (line.to === coordinate)
+                markers.push({index: index, from: false, label: line.estimateLabel})
+        })
+        return markers
     }
 
     Rectangle {
@@ -80,51 +83,35 @@ Item {
                         border.color: "#66000000"
                     }
 
-                    // Reference-style corner boxes. White's candidates use the top edge,
-                    // Black's the bottom edge; each rank retains the same color on both ends.
-                    Repeater {
-                        model: [true, false]
-                        delegate: Flow {
-                            id: markers
-                            required property bool modelData
-                            readonly property bool whiteSide: modelData
-                            width: tile.width - 4
-                            x: 2
-                            y: whiteSide ? 2 : Math.max(2, tile.height - height - 2)
-                            height: implicitHeight
-                            spacing: 2
-                            z: 2
-                            Repeater {
-                                model: board.markersAt(tile.coordinate, "from").map(m => Object.assign({}, m, {from: true}))
-                                    .concat(board.markersAt(tile.coordinate, "to").map(m => Object.assign({}, m, {from: false})))
-                                    .filter(m => m.white === markers.whiteSide)
-                                delegate: Rectangle {
-                                    id: marker
-                                    required property var modelData
-                                    readonly property int index: modelData.index
-                                    readonly property bool from: modelData.from
-                                    readonly property int unit: Math.max(12, Math.round(tile.width * 0.24))
-                                    objectName: (from ? "suggestion_from_" : "suggestion_to_") + tile.coordinate + "_" + index
-                                    width: from ? unit : Math.min(markers.width, Math.max(unit, estimate.implicitWidth + 6))
-                                    height: unit
-                                    radius: 3
-                                    color: board.suggestionColors[index] || "#999999"
-                                    border.width: index === board.activeSuggestion ? 2 : 1
-                                    border.color: markers.whiteSide ? "#fffef0" : "#252525"
-                                    Text {
-                                        id: estimate
-                                        anchors.centerIn: parent
-                                        objectName: "suggestion_win_" + tile.coordinate + "_" + marker.index
-                                        visible: !marker.from
-                                        text: marker.from ? "" : marker.modelData.label
-                                        color: "#111111"
-                                        font.pixelSize: Math.max(9, Math.round(marker.unit * 0.55))
-                                        font.bold: true
-                                    }
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        onClicked: board.suggestionClicked(marker.index)
-                                    }
+                    Flow {
+                        id: markers
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.margins: 2
+                        width: Math.max(0, tile.width - 4)
+                        spacing: 3
+                        z: 2
+                        Repeater {
+                            model: board.markersAt(tile.coordinate)
+                            delegate: Rectangle {
+                                required property var modelData
+                                readonly property int index: modelData.index
+                                readonly property int unit: Math.max(16, Math.round(tile.width * 0.24))
+                                objectName: (modelData.from ? "suggestion_from_" : "suggestion_to_") + tile.coordinate + "_" + index
+                                width: Math.min(markers.width, Math.max(unit, estimate.implicitWidth + (modelData.from ? 0 : 8)))
+                                height: unit
+                                radius: 4
+                                color: board.suggestionColors[index]
+                                border.width: 1
+                                border.color: "#59000000"
+                                Text {
+                                    id: estimate
+                                    anchors.centerIn: parent
+                                    objectName: modelData.from ? "" : "suggestion_win_" + tile.coordinate + "_" + index
+                                    text: modelData.label
+                                    color: "#111111"
+                                    font.pixelSize: Math.max(10, Math.round(parent.unit * 0.55))
+                                    font.bold: true
                                 }
                             }
                         }
