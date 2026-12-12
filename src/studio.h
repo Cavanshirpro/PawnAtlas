@@ -145,6 +145,7 @@ private:
     void saveEngines();
     void onResult(const QString &bestMove);
     void collectAnalysis();
+    void publishAnalysisProgress();
     void refreshCards();
     void requestMatchMove();
 
@@ -160,6 +161,7 @@ private:
     std::optional<Position> scenario;
     QTimer replayTimer;
     QTimer liveTimer;
+    QTimer progressTimer;
     bool liveEnabled = true;
     int liveTime = 1000;
     QString attemptedLiveKey;
