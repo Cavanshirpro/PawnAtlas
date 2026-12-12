@@ -40,6 +40,22 @@ private:
     }
 
 private slots:
+    void loadsWithoutAnEngine()
+    {
+        QTest::failOnWarning(QRegularExpression("Binding loop|TypeError|ReferenceError|Invalid property assignment"));
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("settings.ini"), QSettings::IniFormat);
+        Studio studio(settings, {});
+        QQmlApplicationEngine qml;
+        qml.setInitialProperties({{"studio", QVariant::fromValue(&studio)}});
+        qml.load(QUrl::fromLocalFile(QDir(source).filePath("qml/Main.qml")));
+        QCOMPARE(qml.rootObjects().size(), 1);
+        auto *window = qobject_cast<QQuickWindow *>(qml.rootObjects().first());
+        QVERIFY(window);
+        QVERIFY(findItem(window->contentItem(), "square_e2"));
+    }
+
     void playAndAnalyzeAnEditedBoard()
     {
         QTest::failOnWarning(QRegularExpression("Binding loop|TypeError|ReferenceError"));
