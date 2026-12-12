@@ -15,7 +15,7 @@ The package recommends the system Stockfish package. PawnAtlas also detects a St
 
 ## Build from source
 
-Install a C++20 compiler, CMake 3.21 or later, and Qt 6.4 or later with Core, Quick, Quick Controls, Quick Dialogs, Linguist Tools, and the Qt Test module for tests. Install DejaVu fonts for the board glyphs. On Ubuntu 24.04 the [platform workflow](.github/workflows/platform-build.yml) lists the development and QML runtime packages.
+Install a C++20 compiler, CMake 3.21 or later, and Qt 6.4 or later with Core, Quick, Quick Controls, Quick Dialogs, Linguist Tools, and the Qt Test module for tests. Install Qt SVG runtime support for the YoungLionAssets icons and DejaVu fonts for the interface. On Ubuntu 24.04 the [platform workflow](.github/workflows/platform-build.yml) lists the development and QML runtime packages.
 
 ```sh
 ./scripts/install-stockfish.sh
@@ -52,6 +52,7 @@ PawnAtlas is licensed under the [GNU General Public License, version 3 only](LIC
 
 | Dependency | License |
 | --- | --- |
+| [YoungLionAssets](https://github.com/YoungLionOrganization/YoungLionAssets) (vendored UI SVG icons) | [MIT](third_party/younglion-assets/LICENSE) |
 | [Disservin chess-library](https://github.com/Disservin/chess-library/tree/e6ef6b7a54a38534864f4cdafe8354162cd3e23e) | [MIT](third_party/chess-library/LICENSE) |
 | [YoungLion release template](https://github.com/YoungLionOrganization/github-release-template/tree/a2448d010beacaa142c06232bbb5f6a1a6ffb8a3) | [MIT](third_party/younglion-release-template/LICENSE) |
 | [Stockfish 19](https://github.com/official-stockfish/Stockfish/releases/tag/sf_19) | GPLv3, installed separately |
