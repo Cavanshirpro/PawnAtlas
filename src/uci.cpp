@@ -22,7 +22,9 @@ void Uci::start(const QString &path, const QString &position, int elo,
     supportsEloLimit = supportsWdl = searching = false;
     results.clear();
     positionCommand = position;
-    goCommand = QString("go movetime %1").arg(milliseconds);
+    searchMilliseconds = qMax(1, milliseconds);
+    stopRequested = false;
+    goCommand = QString("go movetime %1").arg(searchMilliseconds);
     requestedElo = elo;
     requestedVariations = variations;
 
@@ -44,9 +46,21 @@ void Uci::start(const QString &path, const QString &position, int elo,
     });
     deadline.setSingleShot(true);
     connect(&deadline, &QTimer::timeout, this, [this] {
+        if (searching && !stopRequested) {
+            stopRequested = true;
+            send("stop");
+            deadline.start(2000);
+            return;
+        }
+        // Analysis can retain coherent PV data if the engine ignores stop.
+        if (searching && requestedVariations > 1 && !lines().isEmpty()) {
+            cancel();
+            emit completed({});
+            return;
+        }
         fail(tr("The engine response timed out."));
     });
-    deadline.start(milliseconds + 5000);
+    deadline.start(5000);
     job->start();
 }
 
@@ -106,6 +120,7 @@ void Uci::readLine(const QString &line)
             searching = true;
             send(positionCommand);
             send(goCommand);
+            deadline.start(searchMilliseconds + 350);
         }
     } else if (searching && tokens.first() == "info" && tokens.value(1) != "string") {
         recordLine(tokens);
