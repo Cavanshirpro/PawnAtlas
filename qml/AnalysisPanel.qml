@@ -99,6 +99,7 @@ ColumnLayout {
         }
         AtlasButton {
             objectName: "analyze"
+            icon.source: panel.studio.analyzing ? "" : "icons/refresh.svg"
             Layout.fillWidth: true
             text: panel.studio.analyzing ? qsTr("Stop") : qsTr("Analyze both sides")
             highlighted: true
@@ -120,6 +121,8 @@ ColumnLayout {
         Label { Layout.fillWidth: true; text: qsTr("Engine match"); color: panel.muted }
         Button {
             objectName: "matchSettings"
+            icon.source: "icons/settings.svg"
+            icon.color: "#eff5ff"
             text: panel.showMatchSettings ? qsTr("Hide Elo settings") : qsTr("Set Elo")
             onClicked: panel.showMatchSettings = !panel.showMatchSettings
         }
@@ -306,6 +309,7 @@ ColumnLayout {
         }
         AtlasButton {
             objectName: "watchVariation"
+            icon.source: "icons/play.svg"
             text: qsTr("Watch variation")
             visible: panel.selectedLine !== null
             enabled: !panel.studio.busy && !panel.studio.reviewing
